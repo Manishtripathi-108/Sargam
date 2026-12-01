@@ -6,6 +6,7 @@ const TIDAL_ROUTES = {
     TRACK: {
         DETAILS: '/tracks',
         PLAYBACK_INFO: '/tracks/{id}/playbackinfo',
+        MIXES: '/tracks/{id}/mixes',
     },
 
     ALBUM: {

@@ -135,7 +135,7 @@ export async function getAlbums({
     });
 }
 
-export async function getSimilarArtists({
+export async function getSimilar({
     id,
     limit,
     offset,

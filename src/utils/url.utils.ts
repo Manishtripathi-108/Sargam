@@ -214,3 +214,78 @@ export const extractId = (link: string, provider: Provider, entity: MusicEntity)
         return id;
     }
 };
+
+/**
+ * Result returned when auto-detecting provider and entity type from a music URL.
+ */
+export type DetectedLinkTarget = {
+    provider: Provider;
+    entity: MusicEntity;
+    id: string;
+};
+
+/**
+ * Auto-detects the streaming provider, entity category, and canonical ID from a given URL.
+ *
+ * @param link - A full HTTP/HTTPS streaming URL from any supported provider.
+ * @returns An object containing the detected `provider`, `entity`, and extracted `id`.
+ *
+ * @throws {AppError} 400 - If the link is missing, invalid, uses an unsupported protocol,
+ *                          belongs to an unknown host, or does not match any supported entity pattern.
+ *
+ * @example
+ * ```ts
+ * detectLinkTarget('https://tidal.com/browse/track/12345678');
+ * // { provider: 'tidal', entity: 'song', id: '12345678' }
+ * ```
+ */
+export const detectLinkTarget = (link: string): DetectedLinkTarget => {
+    if (!link || typeof link !== 'string') {
+        throw new AppError('Link is required', 400);
+    }
+
+    let url: URL;
+    try {
+        url = new URL(link.trim());
+    } catch {
+        throw new AppError('Invalid URL', 400);
+    }
+
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new AppError('Only HTTP and HTTPS URLs are supported', 400);
+    }
+
+    const hostname = url.hostname.toLowerCase();
+    const matchedEntry = (Object.entries(PROVIDER_CONFIG) as Array<[Provider, ProviderConfig]>).find(([, cfg]) =>
+        cfg.hosts.includes(hostname)
+    );
+
+    if (!matchedEntry) {
+        throw new AppError(`Unsupported streaming host: ${hostname}`, 400);
+    }
+
+    const [provider, config] = matchedEntry;
+    const entities: MusicEntity[] = ['song', 'album', 'artist', 'playlist', 'label'];
+
+    for (const entity of entities) {
+        const pattern = config.patterns[entity];
+        let id = pattern ? url.pathname.match(pattern)?.[1] : undefined;
+
+        if (!id && config.fallback) {
+            const fallbackPattern = config.fallback[entity];
+            if (fallbackPattern) {
+                id = url.pathname.match(fallbackPattern)?.[1];
+            }
+        }
+
+        if (id) {
+            try {
+                return { provider, entity, id: decodeURIComponent(id) };
+            } catch {
+                return { provider, entity, id };
+            }
+        }
+    }
+
+    throw new AppError(`Link does not match any supported ${provider} resource format`, 400);
+};

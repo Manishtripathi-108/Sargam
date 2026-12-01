@@ -8,6 +8,7 @@ export default [
         ignores: [
             'dist/**',
             'node_modules/**',
+            'tsdown.config.ts',
             '.agents/**',
             '.claude/**',
             '.cursor/**',

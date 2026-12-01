@@ -3,9 +3,10 @@ import type { Artist } from '../../types/core/artist.model';
 import type { Paginated } from '../../types/core/pagination.model';
 import type { Song } from '../../types/core/song.model';
 import type { SaavnArtistAlbumsResponse, SaavnArtistResponse, SaavnArtistSongsResponse } from '../../types/saavn';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { saavnClient } from './saavn.client';
 import { mapAlbumBase, mapArtist, mapSong } from './saavn.mapper';
 import SAAVN_ROUTES from './saavn.routes';
@@ -66,7 +67,7 @@ export async function getSongs({
     return createPaginatedResponse({
         items: data.topSongs?.songs?.map(mapSong) ?? [],
         offset: safeOffset,
-        limit: limit === undefined ? data.topSongs?.songs?.length ?? safeLimit : safeLimit,
+        limit: limit === undefined ? (data.topSongs?.songs?.length ?? safeLimit) : safeLimit,
         total: data.topSongs?.total ?? 0,
         hasNext: !data.topSongs?.last_page,
     });
@@ -103,8 +104,12 @@ export async function getAlbums({
     return createPaginatedResponse({
         items: data.topAlbums?.albums?.map(mapAlbumBase) ?? [],
         offset: safeOffset,
-        limit: limit === undefined ? data.topAlbums?.albums?.length ?? safeLimit : safeLimit,
+        limit: limit === undefined ? (data.topAlbums?.albums?.length ?? safeLimit) : safeLimit,
         total: data.topAlbums?.total ?? 0,
         hasNext: !data.topAlbums?.last_page,
     });
+}
+
+export async function getSimilar(_params: PaginationInput): Promise<Paginated<Artist>> {
+    throw new AppError('[Saavn] Similar artists are not supported by this provider', 501);
 }

@@ -2,9 +2,10 @@ import type { Album } from '../../types/core/album.model';
 import type { Paginated } from '../../types/core/pagination.model';
 import type { Song } from '../../types/core/song.model';
 import type { TidalAlbum, TidalPaginatedResponse, TidalTrack } from '../../types/tidal';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { tidalClient } from './tidal.client';
 import { mapAlbum, mapSong } from './tidal.mapper';
 import TIDAL_ROUTES from './tidal.routes';
@@ -72,7 +73,7 @@ export async function getByLink(link: string): Promise<Album> {
     return getById(id);
 }
 
-export async function getTracks({
+export async function getSongs({
     id,
     limit,
     offset,
@@ -117,7 +118,9 @@ export async function getTracks({
     });
 }
 
-export const getSongs = getTracks;
+export async function getSuggestions(_params: PaginationInput): Promise<Paginated<Album>> {
+    throw new AppError('[Tidal] Album suggestions are not supported by this provider', 501);
+}
 
 export async function getByUpc(upc: string): Promise<Album | null> {
     const res = await tidalClient.get<TidalPaginatedResponse<TidalAlbum>>(TIDAL_ROUTES.SEARCH.ALBUMS, {

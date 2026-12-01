@@ -1,6 +1,6 @@
-import type { Song } from '../../types/core/song.model';
+import type { Song, SongAudioQuality, SongLyrics, SongStream } from '../../types/core/song.model';
 import type { TidalPaginatedResponse, TidalTrack } from '../../types/tidal';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { extractId } from '../../utils/url.utils';
 import { tidalClient } from './tidal.client';
 import { mapSong } from './tidal.mapper';
@@ -31,9 +31,12 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
         const mixId = track?.mixes?.TRACK_MIX;
 
         if (mixId) {
-            const mixRes = await tidalClient.get<{ items: Array<{ item: TidalTrack }> }>(`/mixes/${mixId}/items`, {
-                params: { limit },
-            });
+            const mixRes = await tidalClient.get<{ items: Array<{ item: TidalTrack }> }>(
+                TIDAL_ROUTES.TRACK.MIXES.replace('{id}', String(track.artist.id)),
+                {
+                    params: { limit },
+                }
+            );
             if (mixRes.data?.items?.length) {
                 return mixRes.data.items
                     .map((i) => i.item)
@@ -61,7 +64,7 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
     return [];
 }
 
-export async function getByIsrc(isrc: string): Promise<Song | null> {
+export async function getByIsrc(isrc: string): Promise<Song[]> {
     const res = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(TIDAL_ROUTES.SEARCH.TRACKS, {
         params: {
             query: isrc,
@@ -70,22 +73,17 @@ export async function getByIsrc(isrc: string): Promise<Song | null> {
         },
     });
 
-    const data = assertData(res.data, '[Tidal] Search failed');
-    const exactMatch = data.items.find((track) => track.isrc === isrc);
+    const data = assertData(res.data, '[Tidal] Search failed', (): boolean => {
+        return !Array.isArray(res.data?.items) || res.data.items.length === 0;
+    });
 
-    if (exactMatch) {
-        return mapSong(exactMatch);
-    }
-
-    if (data.items.length > 0) {
-        return mapSong(data.items[0]);
-    }
-
-    return null;
+    return data.items.map(mapSong);
 }
 
-export async function getIsrc(id: string): Promise<string> {
-    const res = await tidalClient.get<TidalTrack>(`${TIDAL_ROUTES.TRACK.DETAILS}/${id}`);
-    const track = assertData(res.data, '[Tidal] Track not found');
-    return track.isrc;
+export async function getStreamUrl(_id: string, _quality?: SongAudioQuality): Promise<SongStream> {
+    throw new AppError('[Tidal] Stream URLs require user subscription authentication and are not supported', 501);
+}
+
+export async function getLyrics(_id: string): Promise<SongLyrics> {
+    throw new AppError('[Tidal] Lyrics are not supported by this provider', 501);
 }

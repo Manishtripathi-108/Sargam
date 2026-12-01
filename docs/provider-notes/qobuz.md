@@ -210,7 +210,7 @@ console.log(preview.url, preview.duration, preview.isPreview);
 | -------------------- | ----------------------- | ---------------------------------------- | ---------------------- |
 | `getById`            | `album_id: string`      | `Promise<QobuzAlbum>`                    | Get album by ID        |
 | `getByLink`          | `link: string`          | `Promise<QobuzAlbum>`                    | Get album by Qobuz URL |
-| `getTracks`          | `{ id, limit, offset }` | `Promise<PaginatedResponse<QobuzTrack>>` | Get album tracks       |
+| `getSongs`           | `{ id, limit, offset }` | `Promise<PaginatedResponse<QobuzTrack>>` | Get album tracks       |
 | `getSuggestedAlbums` | `{ id, limit, offset }` | `Promise<PaginatedResponse<QobuzAlbum>>` | Get similar albums     |
 
 **Usage Examples:**
@@ -221,7 +221,7 @@ const album = await QobuzProvider.albums.getById('abc123xyz');
 console.log(album.title, album.artist.name, album.tracks_count);
 
 // Get album tracks with pagination
-const tracks = await QobuzProvider.albums.getTracks({
+const tracks = await QobuzProvider.albums.getSongs({
     id: 'abc123xyz',
     limit: 50,
     offset: 0,
@@ -287,7 +287,7 @@ const albums = await QobuzProvider.artists.getAlbums({
 | ----------- | ----------------------- | ---------------------------------------- | ------------------- |
 | `getById`   | `id: string`            | `Promise<QobuzPlaylist>`                 | Get playlist by ID  |
 | `getByLink` | `link: string`          | `Promise<QobuzPlaylist>`                 | Get playlist by URL |
-| `getTracks` | `{ id, limit, offset }` | `Promise<PaginatedResponse<QobuzTrack>>` | Get playlist tracks |
+| `getSongs`  | `{ id, limit, offset }` | `Promise<PaginatedResponse<QobuzTrack>>` | Get playlist tracks |
 
 **Usage Examples:**
 
@@ -297,7 +297,7 @@ const playlist = await QobuzProvider.playlists.getById('1234567');
 console.log(playlist.name, playlist.owner.name, playlist.tracks_count);
 
 // Get playlist tracks
-const tracks = await QobuzProvider.playlists.getTracks({
+const tracks = await QobuzProvider.playlists.getSongs({
     id: '1234567',
     limit: 100,
     offset: 0,

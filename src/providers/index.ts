@@ -1,6 +1,7 @@
 import { AppError } from '../utils/error.utils';
 import type { Provider } from '../validators/common.validators';
 import { GaanaProvider } from './gaana/gaana.provider';
+import type { MusicProvider } from './provider.types';
 import { QobuzProvider } from './qobuz/qobuz.provider';
 import { SaavnProvider } from './saavn/saavn.provider';
 import { TidalProvider } from './tidal/tidal.provider';
@@ -14,24 +15,21 @@ export const providerRegistry = {
     saavn: SaavnProvider,
     gaana: GaanaProvider,
     tidal: TidalProvider,
-};
+} satisfies Record<Provider, MusicProvider>;
 
 /**
- * Resolves a provider instance based on the given options.
- * Defaults to 'saavn' if no provider is specified.
+ * Resolves a typed MusicProvider instance based on the given options.
  * @param opts - Service options containing the provider name.
- * @returns The provider instance.
+ * @returns The provider instance conforming to `MusicProvider`.
  * @throws {AppError} If the provider is not found in the registry.
- * @example
- * resolveProvider({ provider: 'saavn' }) => SaavnProvider
- * resolveProvider({ provider: 'gaana' }) => GaanaProvider
  */
-export function resolveProvider(opts: ServiceOptions) {
+export function resolveProvider(opts: ServiceOptions): MusicProvider {
     const provider = providerRegistry[opts.provider];
     if (!provider) {
-        throw new AppError('Provider not found', 500);
+        throw new AppError(`Unsupported provider: ${opts.provider}`, 400);
     }
     return provider;
 }
 
 export { GaanaProvider, QobuzProvider, SaavnProvider, TidalProvider };
+export type * from './provider.types';

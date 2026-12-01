@@ -1,10 +1,5 @@
 import { getPlaylistById, getPlaylistByLink, getPlaylistSongs } from '../services/playlist.service';
-import {
-    idOrLinkWithProvider,
-    idParam,
-    optionalPaginationQuery,
-    providerQuery,
-} from '../validators/common.validators';
+import { idParam, linkQuery, optionalPaginationQuery, providerQuery } from '../validators/common.validators';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
@@ -12,18 +7,15 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
     const api = app.withTypeProvider<ZodTypeProvider>();
 
     api.get(
-        '/playlists',
+        '/playlists/resolve',
         {
             schema: {
-                querystring: idOrLinkWithProvider,
+                querystring: linkQuery,
                 tags: ['playlists'],
-                summary: 'Retrieve playlist by id or link',
+                summary: 'Resolve playlist by provider link',
             },
         },
-        async (req) => {
-            const { id, link, provider } = req.query;
-            return link ? getPlaylistByLink(link, { provider }) : getPlaylistById(id!, { provider });
-        }
+        async (req) => getPlaylistByLink((req.query.link ?? req.query.url)!, { provider: req.query.provider })
     );
 
     api.get(
@@ -33,7 +25,7 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
                 params: idParam,
                 querystring: providerQuery,
                 tags: ['playlists'],
-                summary: 'Retrieve playlist by id',
+                summary: 'Retrieve playlist by ID',
             },
         },
         async (req) => getPlaylistById(req.params.id, { provider: req.query.provider })

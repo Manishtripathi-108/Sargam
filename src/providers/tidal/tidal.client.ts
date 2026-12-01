@@ -1,8 +1,8 @@
-import axios, { type AxiosError } from 'axios';
-import { getBrowserHeaders } from '../../constants/user-agents.constants';
 import { AppError } from '../../utils/error.utils';
+import { createHttpClient, mergeRequestParams } from '../../utils/http.utils';
 import { getAccessToken, resetToken } from './tidal.auth';
 import TIDAL_ROUTES from './tidal.routes';
+import type { AxiosError } from 'axios';
 
 type TidalErrorResponse = {
     status?: number;
@@ -14,50 +14,29 @@ type TidalErrorResponse = {
 
 export const getCountryCode = () => process.env.TIDAL_COUNTRY_CODE || 'US';
 
-export const isTidalConfigured = () => true;
+export const isTidalConfigured = () => Boolean(process.env.TIDAL_CLIENT_ID && process.env.TIDAL_CLIENT_SECRET);
 
 export const resetTidalClient = () => {
     resetToken();
 };
 
-export const tidalClient = axios.create({
+export const tidalClient = createHttpClient({
     baseURL: TIDAL_ROUTES.BASE,
     headers: {
         Accept: 'application/json',
         origin: 'https://tidal.com',
         referer: 'https://tidal.com/',
     },
-});
-
-tidalClient.interceptors.request.use(async (config) => {
-    const token = await getAccessToken();
-
-    if (!token) {
-        throw new AppError('[Tidal] Failed to obtain access token', 500);
-    }
-
-    const browserHeaders = getBrowserHeaders({ include: config.headers });
-
-    for (const [key, value] of Object.entries(browserHeaders)) {
-        if (value !== undefined) {
-            config.headers.set(key, value);
+    onRequest: async (config) => {
+        const token = await getAccessToken();
+        if (!token) {
+            throw new AppError('[Tidal] Failed to obtain access token', 500);
         }
-    }
 
-    config.headers.set('Authorization', `Bearer ${token}`);
-
-    const currentParams = (config.params as Record<string, unknown> | undefined) ?? {};
-    config.params = {
-        countryCode: getCountryCode(),
-        ...currentParams,
-    };
-
-    return config;
-});
-
-tidalClient.interceptors.response.use(
-    (response) => response,
-    (error: unknown) => {
+        config.headers.set('Authorization', `Bearer ${token}`);
+        mergeRequestParams(config, { countryCode: getCountryCode() });
+    },
+    onResponseError: (error: unknown) => {
         if (error instanceof AppError) {
             throw error;
         }
@@ -74,9 +53,7 @@ tidalClient.interceptors.response.use(
             ) {
                 resetToken();
                 const reason =
-                    data?.error_description ||
-                    data?.userMessage ||
-                    'Invalid client credentials or expired token';
+                    data?.error_description || data?.userMessage || 'Invalid client credentials or expired token';
                 throw new AppError(
                     `[Tidal] Authentication failed: ${reason}. Please verify TIDAL_CLIENT_ID and TIDAL_CLIENT_SECRET in your .env file`,
                     401
@@ -102,5 +79,5 @@ tidalClient.interceptors.response.use(
         }
 
         throw new AppError(`[Tidal] Connection error: ${axiosErr.message}`, 500);
-    }
-);
+    },
+});

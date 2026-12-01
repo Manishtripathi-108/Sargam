@@ -1,5 +1,11 @@
-import { getArtistAlbums, getArtistById, getArtistByLink, getArtistSongs } from '../services/artist.service';
-import { idOrLinkWithProvider, idParam, listQuery, providerQuery } from '../validators/common.validators';
+import {
+    getArtistAlbums,
+    getArtistById,
+    getArtistByLink,
+    getArtistSongs,
+    getSimilarArtists,
+} from '../services/artist.service';
+import { idParam, linkQuery, listQuery, paginatedProviderQuery, providerQuery } from '../validators/common.validators';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
@@ -7,18 +13,15 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
     const api = app.withTypeProvider<ZodTypeProvider>();
 
     api.get(
-        '/artists',
+        '/artists/resolve',
         {
             schema: {
-                querystring: idOrLinkWithProvider,
+                querystring: linkQuery,
                 tags: ['artists'],
-                summary: 'Retrieve artist by id or link',
+                summary: 'Resolve artist by provider link',
             },
         },
-        async (req) => {
-            const { id, link, provider } = req.query;
-            return link ? getArtistByLink(link, { provider }) : getArtistById(id!, { provider });
-        }
+        async (req) => getArtistByLink((req.query.link ?? req.query.url)!, { provider: req.query.provider })
     );
 
     api.get(
@@ -28,7 +31,7 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
                 params: idParam,
                 querystring: providerQuery,
                 tags: ['artists'],
-                summary: 'Retrieve artist by id',
+                summary: 'Retrieve artist by ID',
             },
         },
         async (req) => getArtistById(req.params.id, { provider: req.query.provider })
@@ -66,6 +69,25 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
             getArtistAlbums({
                 id: req.params.id,
                 ...req.query,
+                opts: { provider: req.query.provider },
+            })
+    );
+
+    api.get(
+        '/artists/:id/similar',
+        {
+            schema: {
+                params: idParam,
+                querystring: paginatedProviderQuery,
+                tags: ['artists'],
+                summary: 'Retrieve similar artists',
+            },
+        },
+        async (req) =>
+            getSimilarArtists({
+                id: req.params.id,
+                limit: req.query.limit,
+                offset: req.query.offset,
                 opts: { provider: req.query.provider },
             })
     );

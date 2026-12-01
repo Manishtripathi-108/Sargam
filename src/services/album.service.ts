@@ -1,43 +1,17 @@
-import { resolveProvider, type ServiceOptions } from '../providers';
-import { AppError, wrapError } from '../utils/error.utils';
+import { resolveProvider, type PaginationInput, type ServiceOptions } from '../providers';
+import { executeProvider } from '../utils/error.utils';
 
-export async function getAlbumById(id: string, opts: ServiceOptions) {
-    if (!id) {
-        throw new AppError('Album id is required', 400);
-    }
+export const getAlbumById = (id: string, opts: ServiceOptions) =>
+    executeProvider(() => resolveProvider(opts).albums.getById(id), 'Failed to fetch album');
 
-    try {
-        return await resolveProvider(opts).albums.getById(id);
-    } catch (err) {
-        return wrapError(err, 'Failed to fetch album', 500);
-    }
-}
+export const getAlbumByLink = (link: string, opts: ServiceOptions) =>
+    executeProvider(() => resolveProvider(opts).albums.getByLink(link), 'Failed to fetch album');
 
-export async function getAlbumByLink(link: string, opts: ServiceOptions) {
-    if (!link) {
-        throw new AppError('Album link is required', 400);
-    }
+export const getAlbumSongs = (params: PaginationInput & { opts: ServiceOptions }) =>
+    executeProvider(() => resolveProvider(params.opts).albums.getSongs(params), 'Failed to fetch album songs');
 
-    try {
-        return await resolveProvider(opts).albums.getByLink(link);
-    } catch (err) {
-        return wrapError(err, 'Failed to fetch album', 500);
-    }
-}
-
-export async function getAlbumSongs(params: {
-    id: string;
-    offset?: number;
-    limit?: number;
-    opts: ServiceOptions;
-}) {
-    if (!params.id) {
-        throw new AppError('Album id is required', 400);
-    }
-
-    try {
-        return await resolveProvider(params.opts).albums.getSongs(params);
-    } catch (err) {
-        return wrapError(err, 'Failed to fetch album songs', 500);
-    }
-}
+export const getAlbumSuggestions = (params: PaginationInput & { opts: ServiceOptions }) =>
+    executeProvider(
+        () => resolveProvider(params.opts).albums.getSuggestions(params),
+        'Failed to fetch album suggestions'
+    );

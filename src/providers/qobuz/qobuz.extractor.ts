@@ -1,9 +1,10 @@
 import type { QobuzAppCredentials } from '../../types/qobuz';
 import axios from 'axios';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 
-// Cached credentials
+// Cached credentials and in-flight extraction promise
 let cachedCredentials: QobuzAppCredentials | null = null;
+let extractionPromise: Promise<QobuzAppCredentials | null> | null = null;
 
 // Regex patterns for extracting credentials from Qobuz bundle
 const BUNDLE_URL_REGEX = /<script src="(\/resources\/\d+\.\d+\.\d+-[a-z]\d{3}\/bundle\.js)"><\/script>/;
@@ -19,45 +20,57 @@ async function extractAppCredentials(): Promise<QobuzAppCredentials | null> {
         return cachedCredentials;
     }
 
-    try {
-        // Fetch login page to get bundle URL
-        const loginRes = await axios.get<string>('https://play.qobuz.com/login', {
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-        });
-
-        const bundleMatch = BUNDLE_URL_REGEX.exec(loginRes.data);
-        if (!bundleMatch) {
-            console.error('Could not find bundle URL in login page');
-            return null;
-        }
-
-        // Fetch bundle.js
-        const bundleRes = await axios.get<string>(`https://play.qobuz.com${bundleMatch[1]}`, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-        });
-        const bundle = bundleRes.data;
-
-        // Extract app ID
-        const appIdMatch = APP_ID_REGEX.exec(bundle);
-        if (!appIdMatch?.groups?.appId) {
-            console.error('Could not find app ID in bundle');
-            return null;
-        }
-        const appId = appIdMatch.groups.appId;
-
-        // Extract and decode secrets
-        const appSecret = await extractAndValidateSecret(bundle, appId);
-        if (!appSecret) {
-            console.error('Could not extract valid app secret');
-            return null;
-        }
-
-        cachedCredentials = { appId, appSecret };
-        return cachedCredentials;
-    } catch (error) {
-        console.error('Failed to extract Qobuz credentials:', error);
-        return null;
+    if (extractionPromise) {
+        return extractionPromise;
     }
+
+    extractionPromise = (async () => {
+        try {
+            // Fetch login page to get bundle URL
+            const loginRes = await axios.get<string>('https://play.qobuz.com/login', {
+                timeout: 10_000,
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+            });
+
+            const bundleMatch = BUNDLE_URL_REGEX.exec(loginRes.data);
+            if (!bundleMatch) {
+                console.error('Could not find bundle URL in login page');
+                return null;
+            }
+
+            // Fetch bundle.js
+            const bundleRes = await axios.get<string>(`https://play.qobuz.com${bundleMatch[1]}`, {
+                timeout: 10_000,
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+            });
+            const bundle = bundleRes.data;
+
+            // Extract app ID
+            const appIdMatch = APP_ID_REGEX.exec(bundle);
+            if (!appIdMatch?.groups?.appId) {
+                console.error('Could not find app ID in bundle');
+                return null;
+            }
+            const appId = appIdMatch.groups.appId;
+
+            // Extract and decode secrets
+            const appSecret = await extractAndValidateSecret(bundle, appId);
+            if (!appSecret) {
+                console.error('Could not extract valid app secret');
+                return null;
+            }
+
+            cachedCredentials = { appId, appSecret };
+            return cachedCredentials;
+        } catch (error) {
+            console.error('Failed to extract Qobuz credentials:', error);
+            return null;
+        } finally {
+            extractionPromise = null;
+        }
+    })();
+
+    return extractionPromise;
 }
 
 /**
@@ -135,6 +148,7 @@ async function validateSecret(appId: string, secret: string): Promise<boolean> {
         const signature = crypto.createHash('md5').update(rawSig).digest('hex');
 
         const res = await axios.get('https://www.qobuz.com/api.json/0.2/track/getFileUrl', {
+            timeout: 10_000,
             params: {
                 format_id: formatId,
                 intent: 'stream',

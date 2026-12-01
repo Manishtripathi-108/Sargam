@@ -6,36 +6,45 @@ const successPlugin: FastifyPluginAsync = async (app) => {
     app.decorateReply('success', true);
 
     // reset default for each incoming request
-    app.addHook('onRequest', (req, reply, done) => {
+    app.addHook('onRequest', (_req, reply, done) => {
         reply.success = true;
         done();
     });
 
-    // transform the payload just before serialization
+    // transform successful payloads into a uniform `{ success: true, data: T }` envelope
     app.addHook('preSerialization', async (req, reply, payload) => {
         try {
-            // treat 2xx as success unless someone changed reply.success
-            const success = reply.statusCode >= 200 && reply.statusCode < 300 ? !!reply.success : false;
+            // Do not wrap error responses or non-JSON binary streams/buffers
+            if (reply.statusCode >= 400 || !reply.success) {
+                return payload;
+            }
 
-            // helper to detect streams and buffers
             const isBuffer = Buffer.isBuffer(payload);
             const isStream =
                 payload !== null &&
                 typeof payload === 'object' &&
                 'pipe' in payload &&
                 typeof (payload as { pipe?: unknown }).pipe === 'function';
-            const isPlainObject =
-                payload !== null && typeof payload === 'object' && !Array.isArray(payload) && !isBuffer && !isStream;
 
-            // If payload is a plain object merge top-level keys.
-            // We take care to ignore any success field from the payload.
-            if (isPlainObject) {
-                const { success: _ignored, ...rest } = payload as Record<string, unknown>;
-                return { success, ...rest };
+            if (isBuffer || isStream) {
+                return payload;
             }
 
-            // Arrays, buffers, streams, strings, numbers, null, etc
-            return { success, data: payload };
+            // Avoid double-wrapping if a handler already constructed the envelope
+            if (
+                payload !== null &&
+                typeof payload === 'object' &&
+                !Array.isArray(payload) &&
+                'success' in payload &&
+                'data' in payload
+            ) {
+                return payload;
+            }
+
+            return {
+                success: true,
+                data: payload,
+            };
         } catch (err) {
             // never throw from hooks. log and return a minimal safe shape
             app.log.debug({ err, url: req.url, method: req.method }, 'success-plugin:wrap-failed');

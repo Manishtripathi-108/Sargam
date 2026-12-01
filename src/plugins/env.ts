@@ -1,5 +1,6 @@
 import envPlugin from '@fastify/env';
 import type { FastifyPluginAsync } from 'fastify';
+import fp from 'fastify-plugin';
 
 // Define the expected environment variables schema
 const envSchema = {
@@ -27,6 +28,11 @@ const envSchema = {
         QOBUZ_PASSWORD: { type: 'string' },
         QOBUZ_USER_AUTH_TOKEN: { type: 'string' },
         QOBUZ_USER_ID: { type: 'string' },
+
+        // Tidal
+        TIDAL_CLIENT_ID: { type: 'string' },
+        TIDAL_CLIENT_SECRET: { type: 'string' },
+        TIDAL_COUNTRY_CODE: { type: 'string', default: 'US' },
     },
 };
 
@@ -38,7 +44,4 @@ const env: FastifyPluginAsync = async (app) => {
     });
 };
 
-//* Note: What it does is to ensure that the required environment variables are present
-//* and conform to the specified schema when the application starts.
-
-export default env;
+export default fp(env);

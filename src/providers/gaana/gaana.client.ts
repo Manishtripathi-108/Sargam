@@ -1,8 +1,7 @@
-import { getBrowserHeaders } from '../../constants/user-agents.constants';
+import { createHttpClient } from '../../utils/http.utils';
 import GAANA_ROUTES from './gaana.routes';
-import axios from 'axios';
 
-export const gaanaClient = axios.create({
+export const gaanaClient = createHttpClient({
     baseURL: GAANA_ROUTES.BASE,
     headers: {
         Origin: 'https://gaana.com',
@@ -13,16 +12,4 @@ export const gaanaClient = axios.create({
     params: {
         country: 'IN',
     },
-});
-
-gaanaClient.interceptors.request.use((config) => {
-    const browserHeaders = getBrowserHeaders({ include: config.headers });
-
-    for (const [key, value] of Object.entries(browserHeaders)) {
-        if (value !== undefined) {
-            config.headers.set(key, value);
-        }
-    }
-
-    return config;
 });

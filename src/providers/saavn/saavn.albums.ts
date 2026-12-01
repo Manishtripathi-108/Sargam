@@ -2,9 +2,10 @@ import type { Album } from '../../types/core/album.model';
 import type { Paginated } from '../../types/core/pagination.model';
 import type { SongBase } from '../../types/core/song.model';
 import type { SaavnAlbumResponse } from '../../types/saavn';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { saavnClient } from './saavn.client';
 import { mapAlbum } from './saavn.mapper';
 import SAAVN_ROUTES from './saavn.routes';
@@ -66,4 +67,8 @@ export async function getSongs({
         limit: safeLimit,
         hasNext: safeOffset + paginatedItems.length < songs.length,
     });
+}
+
+export async function getSuggestions(_params: PaginationInput): Promise<Paginated<Album>> {
+    throw new AppError('[Saavn] Album suggestions are not supported by this provider', 501);
 }

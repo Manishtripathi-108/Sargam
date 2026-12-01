@@ -1,10 +1,26 @@
-import type { Song } from '../../types/core/song.model';
+import type { Song, SongAudio, SongAudioQuality, SongLyrics, SongStream } from '../../types/core/song.model';
 import type { SaavnLyrics, SaavnSongResponse, SaavnSongSuggestionResponse } from '../../types/saavn';
 import { AppError, assertData } from '../../utils/error.utils';
 import { extractId } from '../../utils/url.utils';
 import { saavnClient } from './saavn.client';
 import { mapSong } from './saavn.mapper';
 import SAAVN_ROUTES from './saavn.routes';
+
+const pickAudioUrl = (audio: SongAudio, quality: SongAudioQuality): string | null => {
+    switch (quality) {
+        case 'very_low':
+            return audio.very_low ?? audio.low ?? audio.medium ?? audio.high ?? null;
+        case 'low':
+            return audio.low ?? audio.very_low ?? audio.medium ?? audio.high ?? null;
+        case 'medium':
+            return audio.medium ?? audio.low ?? audio.high ?? audio.very_low ?? null;
+        case 'high':
+        case 'lossless':
+        case 'hi_res':
+        default:
+            return audio.high ?? audio.medium ?? audio.low ?? audio.very_low ?? null;
+    }
+};
 
 export async function getById(id: string): Promise<Song> {
     const res = await saavnClient.get<{ songs: SaavnSongResponse[] }>('/', {
@@ -21,10 +37,12 @@ export async function getById(id: string): Promise<Song> {
     ).map(mapSong)[0];
 }
 
-export async function getByIds(ids: string): Promise<Song[]> {
+export async function getByIds(ids: string | string[]): Promise<Song[]> {
+    const pids = Array.isArray(ids) ? ids.join(',') : ids;
+
     const res = await saavnClient.get<{ songs: SaavnSongResponse[] }>('/', {
         params: {
-            pids: ids,
+            pids,
             __call: SAAVN_ROUTES.SONG.ID,
         },
     });
@@ -55,11 +73,12 @@ export async function getByLink(link: string): Promise<Song> {
 export async function getStation(songId: string): Promise<string> {
     const encoded = JSON.stringify([encodeURIComponent(songId)]);
 
-    const res = await saavnClient.get<{ stationid: string }>(SAAVN_ROUTES.SONG.STATION, {
+    const res = await saavnClient.get<{ stationid: string }>('/', {
         params: {
             entity_id: encoded,
             entity_type: 'queue',
             ctx: 'android',
+            __call: SAAVN_ROUTES.SONG.STATION,
         },
     });
 
@@ -71,14 +90,15 @@ export async function getStation(songId: string): Promise<string> {
     return stationId;
 }
 
-export async function getSuggestions(id: string, limit: number): Promise<Song[]> {
+export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
     const stationId = await getStation(id);
 
-    const res = await saavnClient.get<SaavnSongSuggestionResponse>(SAAVN_ROUTES.SONG.SUGGESTIONS, {
+    const res = await saavnClient.get<SaavnSongSuggestionResponse>('/', {
         params: {
             stationid: stationId,
             k: limit,
             ctx: 'android',
+            __call: SAAVN_ROUTES.SONG.SUGGESTIONS,
         },
     });
 
@@ -91,17 +111,35 @@ export async function getSuggestions(id: string, limit: number): Promise<Song[]>
             }
             return null;
         })
-        .filter((s) => s !== null)
+        .filter((s): s is Song => s !== null)
         .slice(0, limit);
 }
 
-export async function getLyrics(songId: string): Promise<string> {
-    const res = await saavnClient.get<SaavnLyrics>(SAAVN_ROUTES.SONG.LYRICS, {
+export async function getStreamUrl(id: string, quality: SongAudioQuality = 'high'): Promise<SongStream> {
+    const song = await getById(id);
+    if (!song.audio) {
+        throw new AppError('[Saavn] Stream audio URLs unavailable for this song', 404);
+    }
+
+    return {
+        url: pickAudioUrl(song.audio, quality),
+        urls: song.audio,
+        quality,
+        source: 'saavn',
+    };
+}
+
+export async function getLyrics(songId: string): Promise<SongLyrics> {
+    const res = await saavnClient.get<SaavnLyrics>('/', {
         params: {
-            id: songId,
+            lyrics_id: songId,
             __call: SAAVN_ROUTES.SONG.LYRICS,
         },
     });
 
-    return assertData(res.data.lyrics, '[Saavn] Lyrics not found');
+    const lyrics = assertData(res.data?.lyrics, '[Saavn] Lyrics not found');
+    return {
+        lyrics,
+        source: 'saavn',
+    };
 }

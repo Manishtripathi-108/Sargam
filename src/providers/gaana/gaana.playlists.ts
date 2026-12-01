@@ -5,12 +5,14 @@ import { extractId } from '../../utils/url.utils';
 import { gaanaClient } from './gaana.client';
 import GAANA_ROUTES from './gaana.routes';
 
-export async function getById(id: string) {
+export async function getById(id: string, limit = 100, offset = 0) {
+    const { page, limit: safeLimit } = normalizePagination(limit, offset);
+
     const res = await gaanaClient.post<GaanaPlaylistResponse>('/', null, {
         params: {
             seokey: id,
-            page: 0,
-            limit: 10,
+            page: page - 1,
+            limit: safeLimit,
             type: GAANA_ROUTES.PLAYLIST.DETAILS,
         },
     });
@@ -18,23 +20,13 @@ export async function getById(id: string) {
     return assertData(res.data, '[Gaana] Playlist not found');
 }
 
-export async function getByLink(link: string) {
+export async function getByLink(link: string, limit = 100, offset = 0) {
     const seokey = extractId(link, 'gaana', 'playlist');
-
-    const res = await gaanaClient.post<GaanaPlaylistResponse>('/', null, {
-        params: {
-            seokey,
-            page: 0,
-            limit: 10,
-            type: GAANA_ROUTES.PLAYLIST.DETAILS,
-        },
-    });
-
-    return assertData(res.data, '[Gaana] Playlist not found');
+    return getById(seokey, limit, offset);
 }
 
 export async function getSongs({ id, limit, offset }: { id: string; limit?: number; offset?: number }) {
-    const playlist = await getById(id);
+    const playlist = await getById(id, limit ?? 100, offset ?? 0);
     const tracks = playlist.tracks ?? [];
 
     if (limit === undefined) {

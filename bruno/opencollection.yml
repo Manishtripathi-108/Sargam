@@ -1,14 +1,19 @@
 opencollection: 1.0.0
 
 info:
-  name: Sargam API
+    name: Sargam API
 bundled: false
+request:
+    variables:
+        - name: provider
+          value: saavn
+          description: Default music streaming provider (saavn, gaana, qobuz, tidal)
 extensions:
-  bruno:
-    ignore:
-      - node_modules
-      - .git
-    presets:
-      request:
-        type: http
-      defaultEnvironment: local
+    bruno:
+        ignore:
+            - node_modules
+            - .git
+        presets:
+            request:
+                type: http
+            defaultEnvironment: local

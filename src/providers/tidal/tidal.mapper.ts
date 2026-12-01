@@ -124,8 +124,12 @@ export const mapSongBase = (t: TidalTrack): SongBase => ({
         : t.album?.releaseDate
           ? new Date(t.album.releaseDate).getFullYear()
           : null,
-    album: t.album?.title ?? '',
-    artists: t.artists?.map((a) => a.name).join(', ') ?? t.artist?.name ?? '',
+    album: {
+        id: String(t.album?.id ?? ''),
+        name: t.album?.title ?? '',
+        type: 'album',
+    },
+    artists: t.artists?.map(mapArtistBase) ?? (t.artist ? [mapArtistBase(t.artist)] : []),
     quality_tags: normalizeQualityTags(t.mediaMetadata?.tags, t.audioQuality, t.audioModes),
     audio_quality: t.audioQuality ?? null,
     isrc: t.isrc ?? null,
@@ -136,8 +140,7 @@ export const mapSongBase = (t: TidalTrack): SongBase => ({
 export const mapSong = (t: TidalTrack): Song => {
     const qualityTags = normalizeQualityTags(t.mediaMetadata?.tags, t.audioQuality, t.audioModes);
     const isDolbyAtmos =
-        Boolean(t.audioModes?.includes('DOLBY_ATMOS')) ||
-        Boolean(t.mediaMetadata?.tags?.includes('DOLBY_ATMOS'));
+        Boolean(t.audioModes?.includes('DOLBY_ATMOS')) || Boolean(t.mediaMetadata?.tags?.includes('DOLBY_ATMOS'));
 
     return {
         id: String(t.id),
@@ -154,9 +157,7 @@ export const mapSong = (t: TidalTrack): Song => {
               : null,
         disc_number: t.volumeNumber ?? null,
         track_number: t.trackNumber ?? null,
-        release_date: t.streamStartDate
-            ? t.streamStartDate.split('T')[0]
-            : t.album?.releaseDate ?? null,
+        release_date: t.streamStartDate ? t.streamStartDate.split('T')[0] : (t.album?.releaseDate ?? null),
         copyright: t.copyright ?? null,
         album: {
             id: String(t.album?.id ?? ''),
@@ -201,8 +202,7 @@ export const mapSong = (t: TidalTrack): Song => {
 export const mapAlbumBase = (a: TidalAlbum | TidalSearchAlbum): Omit<Album, 'songs'> => {
     const qualityTags = normalizeQualityTags(a.mediaMetadata?.tags, a.audioQuality, a.audioModes);
     const isDolbyAtmos =
-        Boolean(a.audioModes?.includes('DOLBY_ATMOS')) ||
-        Boolean(a.mediaMetadata?.tags?.includes('DOLBY_ATMOS'));
+        Boolean(a.audioModes?.includes('DOLBY_ATMOS')) || Boolean(a.mediaMetadata?.tags?.includes('DOLBY_ATMOS'));
 
     return {
         id: String(a.id),
@@ -226,9 +226,9 @@ export const mapAlbumBase = (a: TidalAlbum | TidalSearchAlbum): Omit<Album, 'son
         duration_ms: 'duration' in a && a.duration ? a.duration * 1000 : null,
         number_of_volumes: 'numberOfVolumes' in a ? a.numberOfVolumes : null,
         upc: a.upc ?? null,
-        copyright: 'copyright' in a ? a.copyright ?? null : null,
-        label: 'copyright' in a ? a.copyright ?? null : null,
-        url: 'url' in a ? a.url ?? null : null,
+        copyright: 'copyright' in a ? (a.copyright ?? null) : null,
+        label: 'copyright' in a ? (a.copyright ?? null) : null,
+        url: 'url' in a ? (a.url ?? null) : null,
     };
 };
 

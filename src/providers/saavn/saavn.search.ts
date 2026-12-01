@@ -40,7 +40,8 @@ export async function songs(p: SearchParams): Promise<SearchSong> {
     });
 
     return mapSearchSong(
-        assertData(res.data, '[Saavn] No songs found', () => !res.data.results || res.data.results.length === 0)
+        assertData(res.data, '[Saavn] No songs found', () => !res.data.results || res.data.results.length === 0),
+        p.limit
     );
 }
 

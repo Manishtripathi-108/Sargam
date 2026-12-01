@@ -10,7 +10,7 @@
         "outDir": "dist",
         "esModuleInterop": true,
         "resolveJsonModule": true,
-        "noEmit": false,
+        "noEmit": true,
         "noImplicitAny": true
     },
     "include": ["src/**/*"],

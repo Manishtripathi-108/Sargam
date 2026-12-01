@@ -25,3 +25,11 @@ export const wrapError = (err: unknown, message: string, statusCode: number = 50
     const errorMessage = err instanceof Error ? err.message : 'Unknown error';
     throw new AppError(`${message}: ${errorMessage}`, statusCode);
 };
+
+export const executeProvider = async <T>(fn: () => Promise<T>, errorMessage: string): Promise<T> => {
+    try {
+        return await fn();
+    } catch (err) {
+        return wrapError(err, errorMessage, 500);
+    }
+};

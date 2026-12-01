@@ -1,7 +1,8 @@
 import type { GaanaAlbumResponse } from '../../types/gaana';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { gaanaClient } from './gaana.client';
 import GAANA_ROUTES from './gaana.routes';
 
@@ -18,18 +19,10 @@ export async function getById(id: string) {
 
 export async function getByLink(link: string) {
     const seokey = extractId(link, 'gaana', 'album');
-
-    const res = await gaanaClient.post<GaanaAlbumResponse>('/', null, {
-        params: {
-            type: GAANA_ROUTES.ALBUM.DETAILS,
-            seokey,
-        },
-    });
-
-    return assertData(res.data, '[Gaana] Album not found');
+    return getById(seokey);
 }
 
-export async function getSongs({ id, limit, offset }: { id: string; limit?: number; offset?: number }) {
+export async function getSongs({ id, limit, offset }: PaginationInput) {
     const album = await getById(id);
     const tracks = album.tracks ?? [];
 
@@ -53,4 +46,8 @@ export async function getSongs({ id, limit, offset }: { id: string; limit?: numb
         limit: safeLimit,
         hasNext: safeOffset + paginated.length < tracks.length,
     });
+}
+
+export async function getSuggestions(_params: PaginationInput): Promise<never> {
+    throw new AppError('[Gaana] Album suggestions are not supported by this provider', 501);
 }

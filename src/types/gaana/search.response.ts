@@ -22,10 +22,7 @@ export type GaanaSearchResponse = {
  * Search result group - discriminated union by type
  */
 export type GaanaSearchGroup =
-    | GaanaSearchTrackGroup
-    | GaanaSearchArtistGroup
-    | GaanaSearchAlbumGroup
-    | GaanaSearchPlaylistGroup;
+    GaanaSearchTrackGroup | GaanaSearchArtistGroup | GaanaSearchAlbumGroup | GaanaSearchPlaylistGroup;
 
 type GaanaSearchGroupBase<TType extends string, TText extends string> = {
     ty: TType;
@@ -61,10 +58,7 @@ export type GaanaSearchPlaylistGroup = GaanaSearchGroupBase<'Playlist', 'Playlis
  * Search item - discriminated union by type
  */
 export type GaanaSearchItem =
-    | GaanaSearchTrackItem
-    | GaanaSearchArtistItem
-    | GaanaSearchAlbumItem
-    | GaanaSearchPlaylistItem;
+    GaanaSearchTrackItem | GaanaSearchArtistItem | GaanaSearchAlbumItem | GaanaSearchPlaylistItem;
 
 type GaanaSearchItemBase<TType extends string> = {
     iid: string;

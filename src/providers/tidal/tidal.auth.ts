@@ -1,16 +1,19 @@
-import axios, { type AxiosError } from 'axios';
 import { AppError } from '../../utils/error.utils';
 import TIDAL_ROUTES from './tidal.routes';
+import axios, { type AxiosError } from 'axios';
 
 let cachedToken: { accessToken: string; expiresAt: number } | null = null;
+let refreshPromise: Promise<string> | null = null;
 
-// Default Tidal client credentials for public catalog access
-const DEFAULT_CLIENT_ID = '7m7Ap0JC9j1cOM3n';
-const DEFAULT_CLIENT_SECRET = 'vRAdA108tlvkJpTsGZS8rGZ7xTlbJ0qaZ2K9saEzsgY=';
+const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
 
 const getConfig = () => {
-    const clientId = process.env.TIDAL_CLIENT_ID || DEFAULT_CLIENT_ID;
-    const clientSecret = process.env.TIDAL_CLIENT_SECRET || DEFAULT_CLIENT_SECRET;
+    const clientId = process.env.TIDAL_CLIENT_ID;
+    const clientSecret = process.env.TIDAL_CLIENT_SECRET;
+
+    if (!clientId || !clientSecret) {
+        throw new AppError('[Tidal] Missing TIDAL_CLIENT_ID or TIDAL_CLIENT_SECRET environment configuration', 503);
+    }
 
     return { clientId, clientSecret };
 };
@@ -19,17 +22,13 @@ export function resetToken(): void {
     cachedToken = null;
 }
 
-export async function getAccessToken(): Promise<string> {
-    const now = Date.now();
-
-    if (cachedToken && cachedToken.expiresAt > now + 5 * 60 * 1000) {
-        return cachedToken.accessToken;
-    }
-
+async function fetchAccessToken(): Promise<string> {
     const { clientId, clientSecret } = getConfig();
+    const now = Date.now();
 
     try {
         const response = await axios.post(TIDAL_ROUTES.AUTH, 'grant_type=client_credentials', {
+            timeout: 10_000,
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
             },
@@ -69,4 +68,21 @@ export async function getAccessToken(): Promise<string> {
             401
         );
     }
+}
+
+export async function getAccessToken(): Promise<string> {
+    const now = Date.now();
+
+    if (cachedToken && cachedToken.expiresAt > now + TOKEN_REFRESH_BUFFER_MS) {
+        return cachedToken.accessToken;
+    }
+
+    // Deduplicate concurrent token refreshes to prevent auth stampede
+    if (!refreshPromise) {
+        refreshPromise = fetchAccessToken().finally(() => {
+            refreshPromise = null;
+        });
+    }
+
+    return refreshPromise;
 }

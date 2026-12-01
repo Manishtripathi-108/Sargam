@@ -1,7 +1,8 @@
 import type { QobuzArtist, QobuzArtistPage, QobuzReleaseItem, QobuzTopTrack } from '../../types/qobuz';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { qobuzClient } from './qobuz.client';
 import QOBUZ_ROUTES from './qobuz.routes';
 
@@ -15,7 +16,6 @@ export async function getById(id: string) {
 
 export async function getByLink(link: string) {
     const id = extractId(link, 'qobuz', 'artist');
-
     return getById(id);
 }
 
@@ -31,11 +31,7 @@ export async function getTopTracks({
     id,
     limit,
     offset,
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
-}): Promise<ReturnType<typeof createPaginatedResponse<QobuzTopTrack>>> {
+}: PaginationInput): Promise<ReturnType<typeof createPaginatedResponse<QobuzTopTrack>>> {
     const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
 
     const artistPage = await getPage(id);
@@ -61,10 +57,7 @@ export async function getAlbums({
     limit,
     offset,
     releaseType,
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
+}: PaginationInput & {
     releaseType?: string;
 }): Promise<ReturnType<typeof createPaginatedResponse<QobuzReleaseItem>>> {
     const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
@@ -91,4 +84,10 @@ export async function getAlbums({
         offset: safeOffset,
         limit: safeLimit,
     });
+}
+
+export async function getSimilar(
+    _params: PaginationInput
+): Promise<ReturnType<typeof createPaginatedResponse<QobuzArtist>>> {
+    throw new AppError('[Qobuz] Similar artists are not supported by this provider', 501);
 }

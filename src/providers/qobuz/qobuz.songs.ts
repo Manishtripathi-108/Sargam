@@ -1,3 +1,4 @@
+import type { SongAudioQuality, SongLyrics, SongStream } from '../../types/core/song.model';
 import type { QobuzFileUrlResponse, QobuzQuality, QobuzStreamResponse, QobuzTrack } from '../../types/qobuz';
 import { AppError, assertData } from '../../utils/error.utils';
 import { extractId } from '../../utils/url.utils';
@@ -6,7 +7,24 @@ import { qobuzClient } from './qobuz.client';
 import { getAppCredentials } from './qobuz.extractor';
 import QOBUZ_ROUTES from './qobuz.routes';
 import axios from 'axios';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
+
+const QUALITY_MAP: Record<SongAudioQuality, QobuzQuality> = {
+    very_low: '5',
+    low: '5',
+    medium: '5',
+    high: '5',
+    lossless: '6',
+    hi_res: '27',
+};
+
+const resolveQobuzQuality = (quality?: SongAudioQuality | QobuzQuality): QobuzQuality => {
+    if (!quality) return '6';
+    if (quality === '5' || quality === '6' || quality === '7' || quality === '27') {
+        return quality;
+    }
+    return QUALITY_MAP[quality] ?? '6';
+};
 
 export async function getById(track_id: string) {
     const res = await qobuzClient.get<QobuzTrack>(QOBUZ_ROUTES.TRACK.GET, {
@@ -18,7 +36,6 @@ export async function getById(track_id: string) {
 
 export async function getByLink(link: string) {
     const id = extractId(link, 'qobuz', 'song');
-
     return getById(id);
 }
 
@@ -104,15 +121,16 @@ export async function getPreviewUrl(
 /** Get stream URL - tries native Qobuz API first, then external fallbacks */
 export async function getStreamUrl(
     trackId: string,
-    quality: QobuzQuality = '6'
-): Promise<{ url: string; source: string; isPreview?: boolean }> {
+    quality: SongAudioQuality | QobuzQuality = 'lossless'
+): Promise<SongStream> {
+    const qobuzQuality = resolveQobuzQuality(quality);
     const errors: string[] = [];
 
     // Try native Qobuz API first
     const credentials = await getAppCredentials();
     if (credentials?.appSecret) {
         try {
-            const fileUrl = await getFileUrl(trackId, quality);
+            const fileUrl = await getFileUrl(trackId, qobuzQuality);
             const isPreview = fileUrl.file_type === 'preview' || fileUrl.duration <= 30;
 
             // Check for restrictions that indicate we can't get full stream
@@ -120,7 +138,15 @@ export async function getStreamUrl(
                 const restrictionCodes = fileUrl.restrictions.map((r) => r.code).join(', ');
                 errors.push(`qobuz_native: Preview only (${restrictionCodes})`);
             } else {
-                return { url: fileUrl.url, source: 'qobuz_native', isPreview };
+                return {
+                    url: fileUrl.url,
+                    quality: qobuzQuality,
+                    mimeType: fileUrl.mime_type,
+                    bitDepth: fileUrl.bits_depth,
+                    sampleRate: fileUrl.sampling_rate,
+                    isPreview,
+                    source: 'qobuz_native',
+                };
             }
         } catch (error) {
             const message = error instanceof Error ? error.message : 'Unknown error';
@@ -137,15 +163,22 @@ export async function getStreamUrl(
 
     for (const api of apis) {
         try {
-            const params = api.paramKey === 'track_id' ? { track_id: trackId, quality } : { trackId, quality };
+            const params =
+                api.paramKey === 'track_id'
+                    ? { track_id: trackId, quality: qobuzQuality }
+                    : { trackId, quality: qobuzQuality };
 
             const res = await axios.get<QobuzStreamResponse>(api.url, {
                 params,
-                timeout: 30000,
+                timeout: 15_000,
             });
 
             if (res.data?.url) {
-                return { url: res.data.url, source: api.name };
+                return {
+                    url: res.data.url,
+                    quality: qobuzQuality,
+                    source: api.name,
+                };
             }
 
             errors.push(`${api.name}: Empty URL in response`);
@@ -156,4 +189,8 @@ export async function getStreamUrl(
     }
 
     throw new AppError(`[Qobuz] Failed to get stream URL from all sources. Errors: ${errors.join('; ')}`, 502);
+}
+
+export async function getLyrics(_id: string): Promise<SongLyrics> {
+    throw new AppError('[Qobuz] Lyrics are not supported by this provider', 501);
 }

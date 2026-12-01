@@ -1,8 +1,9 @@
 import type { GaanaArtistResponse, GaanaArtistTrackResponse } from '../../types/gaana';
 import { safeParseNumber } from '../../utils/common.utils';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { gaanaClient } from './gaana.client';
 import GAANA_ROUTES from './gaana.routes';
 
@@ -36,15 +37,12 @@ export async function getSongs({
     offset,
     sortBy = 'popularity',
     sortOrder = 'desc',
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
+}: PaginationInput & {
     sortBy?: string;
     sortOrder?: string;
 }) {
     const fetchLimit = limit ?? 10;
-    const { page } = normalizePagination(fetchLimit, offset);
+    const { page, limit: safeLimit, offset: safeOffset } = normalizePagination(fetchLimit, offset);
 
     const res = await gaanaClient.post<GaanaArtistTrackResponse>('/', null, {
         params: {
@@ -60,7 +58,8 @@ export async function getSongs({
 
     return createPaginatedResponse({
         items: data.entities ?? [],
-        offset: (page - 1) * 10,
+        offset: safeOffset,
+        limit: safeLimit,
         total: safeParseNumber(data.count),
         hasNext: !data.eof,
     });
@@ -72,15 +71,12 @@ export async function getAlbums({
     offset,
     sortBy = 'popularity',
     sortOrder = 'desc',
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
+}: PaginationInput & {
     sortBy?: string;
     sortOrder?: string;
 }) {
     const fetchLimit = limit ?? 10;
-    const { page } = normalizePagination(fetchLimit, offset);
+    const { page, limit: safeLimit, offset: safeOffset } = normalizePagination(fetchLimit, offset);
     // Todo: GAANA has different sort by options for albums, need to map accordingly (release-date and popularity)
 
     const res = await gaanaClient.post<GaanaArtistTrackResponse>('/', null, {
@@ -97,8 +93,13 @@ export async function getAlbums({
 
     return createPaginatedResponse({
         items: data.entities ?? [],
-        offset: (page - 1) * 10,
+        offset: safeOffset,
+        limit: safeLimit,
         total: safeParseNumber(data.count),
         hasNext: !data.eof,
     });
+}
+
+export async function getSimilar(_params: PaginationInput): Promise<never> {
+    throw new AppError('[Gaana] Similar artists are not supported by this provider', 501);
 }

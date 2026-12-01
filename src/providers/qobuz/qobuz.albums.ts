@@ -19,7 +19,7 @@ export async function getByLink(link: string) {
     return getById(album_id);
 }
 
-export async function getTracks({ id, limit, offset }: { id: string; limit?: number; offset?: number }) {
+export async function getSongs({ id, limit, offset }: { id: string; limit?: number; offset?: number }) {
     const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
 
     // Qobuz returns tracks in the album response
@@ -31,7 +31,11 @@ export async function getTracks({ id, limit, offset }: { id: string; limit?: num
         },
     });
 
-    const album = assertData(res.data, '[Qobuz] Album tracks not found', () => res.data?.tracks?.items?.length > 0);
+    const album = assertData(
+        res.data,
+        '[Qobuz] Album tracks not found',
+        () => !res.data?.tracks?.items || res.data.tracks.items.length === 0
+    );
 
     // Apply pagination to tracks
     return createPaginatedResponse({
@@ -42,7 +46,7 @@ export async function getTracks({ id, limit, offset }: { id: string; limit?: num
     });
 }
 
-export async function getSuggestedAlbums({ id, limit, offset }: { id: string; limit: number; offset: number }) {
+export async function getSuggestions({ id, limit = 10, offset = 0 }: { id: string; limit?: number; offset?: number }) {
     const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
     const res = await qobuzClient.get<{ albums: QobuzPaginatedList<QobuzAlbum> }>(QOBUZ_ROUTES.ALBUM.SUGGEST, {
         params: {
@@ -51,7 +55,11 @@ export async function getSuggestedAlbums({ id, limit, offset }: { id: string; li
             offset: safeOffset,
         },
     });
-    const data = assertData(res.data, 'Suggested Albums not found', () => res.data?.albums?.items?.length > 0);
+    const data = assertData(
+        res.data,
+        '[Qobuz] Suggested albums not found',
+        () => !res.data?.albums?.items || res.data.albums.items.length === 0
+    );
     return createPaginatedResponse({
         items: data.albums.items,
         total: data.albums.total,
@@ -59,5 +67,3 @@ export async function getSuggestedAlbums({ id, limit, offset }: { id: string; li
         limit: safeLimit,
     });
 }
-
-export const getSongs = getTracks;

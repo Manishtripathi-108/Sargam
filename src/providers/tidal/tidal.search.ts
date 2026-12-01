@@ -17,13 +17,7 @@ import type {
 import { assertData } from '../../utils/error.utils';
 import { normalizePagination } from '../../utils/pagination.utils';
 import { tidalClient } from './tidal.client';
-import {
-    mapGlobalSearch,
-    mapSearchAlbum,
-    mapSearchArtist,
-    mapSearchPlaylist,
-    mapSearchSong,
-} from './tidal.mapper';
+import { mapGlobalSearch, mapSearchAlbum, mapSearchArtist, mapSearchPlaylist, mapSearchSong } from './tidal.mapper';
 import TIDAL_ROUTES from './tidal.routes';
 
 type SearchParams = {

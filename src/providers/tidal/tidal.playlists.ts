@@ -65,7 +65,7 @@ export async function getByLink(link: string): Promise<Playlist> {
     return getById(id);
 }
 
-export async function getTracks({
+export async function getSongs({
     id,
     limit,
     offset,
@@ -109,8 +109,6 @@ export async function getTracks({
         hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
     });
 }
-
-export const getSongs = getTracks;
 
 export async function getItems({
     id,

@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * Non-empty string validation
  */
-export const nonEmptyString = (msg = 'Required') => z.string(msg).min(1);
+export const nonEmptyString = (msg = 'Required') => z.string(msg).trim().min(1, msg);
 
 /**
  * Positive integer with configurable constraints
@@ -17,14 +17,24 @@ export const positiveInt = (min = 1, max?: number) => {
 };
 
 /**
- * Provider enum - saavn or gaana
+ * Supported streaming provider enum
  */
 export const providerEnum = z.enum(['saavn', 'gaana', 'qobuz', 'tidal']);
+
+/**
+ * Audio stream quality enum
+ */
+export const audioQualityEnum = z.enum(['very_low', 'low', 'medium', 'high', 'lossless', 'hi_res']);
 
 /**
  * Search type enum
  */
 export const searchTypeEnum = z.enum(['song', 'album', 'artist', 'playlist', 'all']);
+
+/**
+ * Supported link entity type enum for resolver
+ */
+export const resolveEntityEnum = z.enum(['song', 'album', 'artist', 'playlist']);
 
 /**
  * Sort order enum
@@ -37,8 +47,7 @@ export const sortOrderEnum = z.enum(['asc', 'desc']);
 export const sortByEnum = z.enum(['popularity', 'alphabetical', 'latest']);
 
 /**
- * Generic ID param schema factory
- * @param entity - The entity name for error message (e.g., 'Album', 'Song', 'Artist')
+ * Generic ID path parameter schema
  */
 export const idParam = z.object({ id: nonEmptyString('ID required') });
 
@@ -58,11 +67,36 @@ export const paginationQuery = z.object({
 });
 
 /**
+ * Optional pagination query parameters (when limit is omitted, services return all items)
+ */
+export const optionalPaginationQuery = z.object({
+    limit: positiveInt(1, 100).optional(),
+    offset: positiveInt(0).default(0),
+});
+
+/**
  * Sorting query parameters
  */
 export const sortingQuery = z.object({
     sortBy: sortByEnum.default('popularity'),
     sortOrder: sortOrderEnum.default('desc'),
+});
+
+/**
+ * Combined list query (pagination + sorting + provider)
+ */
+export const listQuery = z.object({
+    ...optionalPaginationQuery.shape,
+    ...sortingQuery.shape,
+    ...providerQuery.shape,
+});
+
+/**
+ * Paginated list query with provider
+ */
+export const paginatedProviderQuery = z.object({
+    ...paginationQuery.shape,
+    ...providerQuery.shape,
 });
 
 /**
@@ -76,62 +110,72 @@ export const searchQuery = z.object({
 });
 
 /**
- * Creates a schema that requires either id or link
- */
-export const idOrLinkQuery = z
-    .object({
-        id: z.string().optional(),
-        link: z.string().optional(),
-        ids: z.string().optional(),
-    })
-    .refine((v) => v.id || v.link || v.ids, {
-        message: 'Either id, link, or ids is required',
-        path: ['id'],
-    });
-
-/**
- * Optional pagination query parameters (when limit is omitted, services return all items)
- */
-export const optionalPaginationQuery = z.object({
-    limit: positiveInt(1, 100).optional(),
-    offset: positiveInt(0).default(0),
-});
-
-/**
- * Combined list query (pagination + sorting + provider)
- */
-export const listQuery = z.object({
-    ...optionalPaginationQuery.shape,
-    ...sortingQuery.shape,
-    ...providerQuery.shape,
-});
-
-/**
- * Songs query for album, playlist, artist songs
- */
-export const songsListQuery = z.object({
-    ...optionalPaginationQuery.shape,
-    ...sortingQuery.shape,
-    ...providerQuery.shape,
-});
-
-/**
- * ID or link query with provider
- */
-export const idOrLinkWithProvider = idOrLinkQuery.safeExtend(providerQuery.shape);
-
-/**
- * Suggestions query (limit only)
- */
-export const suggestionsQuery = z.object({
-    limit: positiveInt(1, 100).default(10),
-});
-
-/**
  * Global search query (includes type filter)
  */
 export const globalSearchQuery = searchQuery.extend({
     type: searchTypeEnum.default('all'),
+});
+
+/**
+ * Link query parameter with provider (accepts either `link` or `url`)
+ */
+export const linkQuery = z
+    .object({
+        link: z.string().trim().min(1).optional(),
+        url: z.string().trim().min(1).optional(),
+        ...providerQuery.shape,
+    })
+    .refine((v) => Boolean(v.link || v.url), {
+        message: 'Either link or url query parameter is required',
+        path: ['link'],
+    });
+
+/**
+ * Universal link resolver query (auto-detects provider/type if omitted)
+ */
+export const resolveQuery = z
+    .object({
+        link: z.string().trim().min(1).optional(),
+        url: z.string().trim().min(1).optional(),
+        provider: providerEnum.optional(),
+        type: resolveEntityEnum.optional(),
+    })
+    .refine((v) => Boolean(v.link || v.url), {
+        message: 'Either link or url query parameter is required',
+        path: ['link'],
+    });
+
+/**
+ * Batch comma-separated IDs query with provider
+ */
+export const batchIdsQuery = z.object({
+    ids: nonEmptyString('IDs are required')
+        .transform((val) =>
+            val
+                .split(',')
+                .map((id) => id.trim())
+                .filter(Boolean)
+        )
+        .refine((arr) => arr.length > 0 && arr.length <= 50, {
+            message: 'Provide between 1 and 50 comma-separated IDs',
+        }),
+    ...providerQuery.shape,
+});
+
+/**
+ * Suggestions query (limit + provider)
+ */
+export const suggestionsQuery = z.object({
+    limit: positiveInt(1, 100).default(10),
+    ...providerQuery.shape,
+});
+
+/**
+ * Stream query (optional quality + provider)
+ */
+export const streamQuery = z.object({
+    quality: audioQualityEnum.optional(),
+    ...providerQuery.shape,
 });
 
 /* ------------------------------ Type Exports ------------------------------ */
@@ -140,4 +184,3 @@ export type SearchType = z.infer<typeof searchTypeEnum>;
 export type SortOrder = z.infer<typeof sortOrderEnum>;
 export type SortBy = z.infer<typeof sortByEnum>;
 export type Pagination = z.infer<typeof paginationQuery>;
-export type IdOrLink = z.infer<typeof idOrLinkQuery>;

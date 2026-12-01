@@ -1,9 +1,10 @@
 import { isDev } from '../utils/environment.utils';
+import { AppError } from '../utils/error.utils';
 import { isAxiosError } from 'axios';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodFastifySchemaValidationError } from 'fastify-type-provider-zod';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
-import http from 'http';
+import http from 'node:http';
 
 type HttpLikeError = {
     statusCode?: number;
@@ -13,7 +14,7 @@ type HttpLikeError = {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-const getMessage = (value: unknown, fallback: string) =>
+const getMessage = (value: unknown, fallback: string): string =>
     typeof value === 'string' && value.length > 0 ? value : fallback;
 
 const normalizeZodPath = (path: string): string => {
@@ -35,16 +36,16 @@ const formatZodValidationErrors = (issues: ZodFastifySchemaValidationError[]) =>
 
 const registerErrorHandler = async (app: FastifyInstance) => {
     app.setErrorHandler(async (err: unknown, req: FastifyRequest, reply: FastifyReply) => {
-        // ensure the success flag is false for any error
+        // Ensure the success flag is false for any error
         reply.success = false;
 
-        // if headers already sent, do nothing
+        // If headers were already sent, delegate safely
         if (reply.sent) {
             req.log.warn({ url: req.url, method: req.method }, 'headers_already_sent');
             return;
         }
 
-        // handle zod validation errors only
+        // Handle Zod schema validation errors
         if (hasZodFastifySchemaValidationErrors(err)) {
             try {
                 const issues = formatZodValidationErrors(err.validation);
@@ -63,13 +64,35 @@ const registerErrorHandler = async (app: FastifyInstance) => {
             }
         }
 
-        // handle axios errors
+        // Handle explicit application errors using safeMessage
+        if (err instanceof AppError) {
+            const safeCode = err.statusCode || 500;
+            const statusMessage = http.STATUS_CODES[safeCode] ?? 'Internal Server Error';
+
+            if (safeCode >= 500) {
+                req.log.error({ err, url: req.url, method: req.method }, 'app_error');
+            } else {
+                req.log.info({ err, url: req.url, method: req.method }, 'app_http_error');
+            }
+
+            return reply.status(safeCode).send({
+                statusCode: safeCode,
+                error: statusMessage,
+                message: err.safeMessage,
+                success: false,
+            });
+        }
+
+        // Handle upstream Axios errors
         if (isAxiosError(err)) {
-            const statusCode = err.response?.status ?? 502;
+            const isTimeout = err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT';
+            const statusCode = isTimeout ? 504 : (err.response?.status ?? 502);
             const statusMessage = http.STATUS_CODES[statusCode] ?? 'Bad Gateway';
 
             const responseData = isObject(err.response?.data) ? err.response.data : null;
-            const message = getMessage(responseData?.message ?? err.message, statusMessage);
+            const message = isTimeout
+                ? 'Upstream provider request timed out'
+                : getMessage(responseData?.message ?? err.message, statusMessage);
 
             req.log.error({ err, url: req.url, method: req.method }, 'axios_error');
 
@@ -81,7 +104,7 @@ const registerErrorHandler = async (app: FastifyInstance) => {
             });
         }
 
-        // generic error handling
+        // Generic fallback error handler
         try {
             const httpErr: HttpLikeError | null = isObject(err) ? err : null;
 
@@ -95,7 +118,11 @@ const registerErrorHandler = async (app: FastifyInstance) => {
             const safeCode = statusCode || 500;
             const statusMessage = http.STATUS_CODES[safeCode] ?? 'Internal Server Error';
 
-            const message = getMessage(httpErr?.message, statusMessage);
+            // Never leak raw internal server error messages in production
+            const message =
+                safeCode >= 500 && !isDev
+                    ? 'An unexpected error occurred'
+                    : getMessage(httpErr?.message, statusMessage);
 
             if (safeCode >= 500) {
                 req.log.error({ err, url: req.url, method: req.method }, 'unhandled_error');

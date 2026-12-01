@@ -61,16 +61,16 @@ Request → Route → Service → Provider → External API
 ### 4. Error Handling
 
 - Use `AppError` from `src/utils/error.utils.ts` for all thrown errors
-- Use `wrapError()` in service catch blocks — it re-throws `AppError` and `AxiosError`, wraps others
+- Use `executeProvider()` / `wrapError()` in services — it re-throws `AppError` and `AxiosError`, wraps unexpected errors
 - Use `assertData()` for null/empty checks
-- The global error handler in `src/plugins/error-handler.ts` handles: Zod validation → Axios → generic
+- The global error handler in `src/plugins/error-handler.ts` handles: Zod validation → AppError → Axios (504 on timeout) → generic (redacting 500 internal details in prod)
 - **Never** swallow errors silently. Always log or re-throw
 
 ### 5. Response Envelope
 
-- The `success` plugin automatically wraps all responses with `{ success: true/false, ...data }`
+- The `success` plugin automatically wraps all 2xx JSON responses in a uniform `{ success: true, data: T }` envelope
 - **Never** manually add `success` to route return values — the plugin handles it
-- Error responses follow: `{ statusCode, error, message, success: false }`
+- Error responses follow: `{ statusCode, error, message, success: false }` (and pass through unwrapped)
 
 ### 6. Type Safety
 
@@ -78,11 +78,14 @@ Request → Route → Service → Provider → External API
 - `noImplicitAny: true` — **never disable**
 - Use `type` imports (`import type { ... }`) — enforced by ESLint
 - No `any` — `@typescript-eslint/no-explicit-any: error`
+- All streaming providers in `src/providers/index.ts` must satisfy `MusicProvider` (`src/providers/provider.types.ts`)
 
 ### 7. Module System
 
-- ESM only (`"type": "module"` in package.json, `"module": "ESNext"` in tsconfig)
+- ESM only (`"type": "module"` in package.json, `"module": "ESNext"`, `"moduleResolution": "Bundler"` in tsconfig)
+- Extensionless relative imports in TypeScript source — bundled to ESM by `tsdown` (`npm run build`)
 - **Never** use `require()` or CommonJS
+- **Never** append `.js` extensions to TypeScript imports
 
 ### 8. Authentication
 
@@ -149,36 +152,39 @@ Request → Route → Service → Provider → External API
 
 ---
 
-## Environment Variables (Required)
+## Environment Variables
 
-| Variable       | Purpose                        |
-| -------------- | ------------------------------ |
-| `PORT`         | Server port (default 3000)     |
-| `DATABASE_URL` | PostgreSQL connection string   |
-| `JWT_SECRET`   | JWT signing secret             |
-| `CLIENT_URLS`  | CORS origins (comma-separated) |
-| `QOBUZ_APP_ID` | Qobuz API app ID               |
+| Variable              | Purpose                                   |
+| --------------------- | ----------------------------------------- |
+| `PORT`                | Server port (default 3000)                |
+| `JWT_SECRET`          | JWT signing secret                        |
+| `CLIENT_URLS`         | CORS origins (comma-separated)            |
+| `QOBUZ_APP_ID`        | Qobuz API app ID                          |
+| `TIDAL_CLIENT_ID`     | Tidal OAuth client ID                     |
+| `TIDAL_CLIENT_SECRET` | Tidal OAuth client secret                 |
+| `TIDAL_COUNTRY_CODE`  | Tidal catalog country code (default `US`) |
 
 ---
 
 ## Commands
 
-| Command               | Purpose                      |
-| --------------------- | ---------------------------- |
-| `npm run dev`         | Start dev server (tsx watch) |
-| `npm run build`       | TypeScript compile           |
-| `npm start`           | Run compiled JS              |
-| `npm run lint`        | ESLint check                 |
-| `npm run format`      | Prettier format              |
+| Command             | Purpose                                |
+| ------------------- | -------------------------------------- |
+| `npm run dev`       | Start dev server (tsx watch)           |
+| `npm run build`     | Bundle for Node production (tsdown)    |
+| `npm run typecheck` | TypeScript type checking (`tsc`)       |
+| `npm start`         | Run bundled JS (`node dist/server.js`) |
+| `npm run lint`      | ESLint check                           |
+| `npm run format`    | Prettier format                        |
 
 ---
 
 ## Performance Guidelines
 
-- Axios clients use interceptors for auth headers — don't duplicate
+- Provider clients are built with `createHttpClient()` (`src/utils/http.utils.ts`) — handles timeouts, browser-header rotation, and auth/param hooks
 - Pagination is normalized via `normalizePagination()` — always use it
 - Image URLs are upgraded to HTTPS via `upgradeToHttps()` — always use it
-- User agents are randomized per request — already handled by client interceptors
+- User agents and browser headers are randomized per request automatically via `createHttpClient()`
 
 ---
 

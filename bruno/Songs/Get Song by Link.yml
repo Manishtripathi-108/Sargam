@@ -1,22 +1,22 @@
 info:
-  name: Get Song by Link
-  type: http
-  seq: 3
+    name: Get Song by Link
+    type: http
+    seq: 3
 
 http:
-  method: GET
-  url: "{{baseUrl}}/api/songs?link=https://www.jiosaavn.com/song/tum-hi-ho/EToxUyFpcXk&provider=saavn"
-  params:
-    - name: link
-      value: https://www.jiosaavn.com/song/tum-hi-ho/EToxUyFpcXk
-      type: query
-    - name: provider
-      value: saavn
-      type: query
+    method: GET
+    url: '{{baseUrl}}/api/songs/resolve?link=https://www.jiosaavn.com/song/tum-hi-ho/EToxUyFpcwQ&provider={{provider}}'
+    params:
+        - name: link
+          value: https://www.jiosaavn.com/song/tum-hi-ho/EToxUyFpcwQ
+          type: query
+        - name: provider
+          value: '{{provider}}'
+          type: query
 
 settings:
-  encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5
-  forwardAuthorizationHeader: true
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true

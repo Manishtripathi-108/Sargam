@@ -31,6 +31,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
             schema: {
                 querystring: searchQuery,
                 tags: ['search'],
+                summary: 'Search songs',
             },
         },
         async (req) =>
@@ -48,6 +49,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
             schema: {
                 querystring: searchQuery,
                 tags: ['search'],
+                summary: 'Search albums',
             },
         },
         async (req) =>
@@ -65,6 +67,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
             schema: {
                 querystring: searchQuery,
                 tags: ['search'],
+                summary: 'Search artists',
             },
         },
         async (req) =>
@@ -82,6 +85,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
             schema: {
                 querystring: searchQuery,
                 tags: ['search'],
+                summary: 'Search playlists',
             },
         },
         async (req) =>

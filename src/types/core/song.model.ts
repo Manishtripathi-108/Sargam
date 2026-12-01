@@ -12,7 +12,7 @@ export type QualityTag =
     | '360_REALITY_AUDIO'
     | 'MQA'
     | 'HIGH'
-    | 'STANDARD'
+    | 'STANDARD';
 
 export type SongAudioQuality = 'very_low' | 'low' | 'medium' | 'high' | 'lossless' | 'hi_res';
 
@@ -25,6 +25,22 @@ export type SongAudio = {
     hi_res?: string;
 };
 
+export type SongStream = {
+    url: string | null;
+    urls?: SongAudio;
+    quality?: string;
+    mimeType?: string;
+    bitDepth?: number;
+    sampleRate?: number;
+    isPreview?: boolean;
+    source: string;
+};
+
+export type SongLyrics = {
+    lyrics: string;
+    source: string;
+};
+
 export type SongBase = {
     id: string;
     name: string;
@@ -34,8 +50,8 @@ export type SongBase = {
     language: string | null;
     image: ImageAsset;
     year: number | null;
-    album: string;
-    artists: string;
+    album: AlbumBase;
+    artists: ArtistBase[];
     quality_tags?: QualityTag[];
     audio_quality?: string | null;
     isrc?: string | null;
@@ -44,13 +60,11 @@ export type SongBase = {
 };
 
 export type Song = Prettify<
-    Omit<SongBase, 'album' | 'artists'> & {
+    SongBase & {
         disc_number: number | null;
         track_number: number | null;
         release_date: string | null;
         copyright: string | null;
-        album: AlbumBase;
-        artists: ArtistBase[];
         audio?: SongAudio;
 
         // Audiophile & Audio Quality
