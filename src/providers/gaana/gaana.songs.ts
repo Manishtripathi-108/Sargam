@@ -6,7 +6,6 @@ import { buildStreamItemsFromAudio, selectPreferredStream } from '../../utils/st
 import { extractId } from '../../utils/url.utils';
 import { gaanaClient } from './gaana.client';
 import GAANA_ROUTES from './gaana.routes';
-import { sanitizeGaanaSongResponse, sanitizeGaanaSuggestions } from './gaana.sanitizer';
 
 const GAANA_BITRATES: Record<'very_low' | 'low' | 'medium' | 'high', number> = {
     very_low: 16,
@@ -15,7 +14,7 @@ const GAANA_BITRATES: Record<'very_low' | 'low' | 'medium' | 'high', number> = {
     high: 320,
 };
 
-async function fetchRawSongResponse(seokey: string): Promise<GaanaSongResponse> {
+export async function getById(seokey: string) {
     const res = await gaanaClient.post<GaanaSongResponse>('/', null, {
         params: {
             seokey,
@@ -26,15 +25,10 @@ async function fetchRawSongResponse(seokey: string): Promise<GaanaSongResponse> 
     return assertData(res.data, '[Gaana] Song not found');
 }
 
-export async function getById(seokey: string) {
-    const raw = await fetchRawSongResponse(seokey);
-    return sanitizeGaanaSongResponse(raw);
-}
-
 export async function getByIds(ids: string | string[]) {
     const seokey = Array.isArray(ids) ? ids.join(',') : ids;
-    const raw = await fetchRawSongResponse(seokey);
-    return [sanitizeGaanaSongResponse(raw)];
+    const data = await getById(seokey);
+    return [data];
 }
 
 export async function getByLink(link: string) {
@@ -51,12 +45,11 @@ export async function getSuggestions(seokey: string, limit = 10) {
         },
     });
 
-    const data = assertData(res.data, '[Gaana] No suggestions found');
-    return sanitizeGaanaSuggestions(data);
+    return assertData(res.data, '[Gaana] No suggestions found');
 }
 
 export async function getStreams(seokey: string): Promise<StreamItem[]> {
-    const data = await fetchRawSongResponse(seokey);
+    const data = await getById(seokey);
     const track = data.tracks?.[0];
     const encrypted = track?.urls?.high?.message ?? track?.urls?.medium?.message ?? track?.urls?.auto?.message;
 

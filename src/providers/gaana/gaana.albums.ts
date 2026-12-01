@@ -5,9 +5,8 @@ import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
 import { gaanaClient } from './gaana.client';
 import GAANA_ROUTES from './gaana.routes';
-import { sanitizeGaanaAlbumResponse, sanitizeGaanaTracks } from './gaana.sanitizer';
 
-async function fetchRawAlbum(id: string): Promise<GaanaAlbumResponse> {
+export async function getById(id: string) {
     const res = await gaanaClient.post<GaanaAlbumResponse>('/', null, {
         params: {
             type: GAANA_ROUTES.ALBUM.DETAILS,
@@ -18,19 +17,14 @@ async function fetchRawAlbum(id: string): Promise<GaanaAlbumResponse> {
     return assertData(res.data, '[Gaana] Album not found');
 }
 
-export async function getById(id: string) {
-    const raw = await fetchRawAlbum(id);
-    return sanitizeGaanaAlbumResponse(raw);
-}
-
 export async function getByLink(link: string) {
     const seokey = extractId(link, 'gaana', 'album');
     return getById(seokey);
 }
 
 export async function getSongs({ id, limit, offset }: PaginationInput) {
-    const album = await fetchRawAlbum(id);
-    const tracks = sanitizeGaanaTracks(album.tracks);
+    const album = await getById(id);
+    const tracks = album.tracks ?? [];
 
     if (limit === undefined) {
         return createPaginatedResponse({
