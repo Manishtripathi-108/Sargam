@@ -1,5 +1,10 @@
 import { getBrowserHeaders } from '../constants/user-agents.constants';
-import axios, { type AxiosInstance, type InternalAxiosRequestConfig, type RawAxiosRequestHeaders } from 'axios';
+import axios, {
+    type AxiosInstance,
+    type AxiosResponse,
+    type InternalAxiosRequestConfig,
+    type RawAxiosRequestHeaders,
+} from 'axios';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -25,6 +30,11 @@ export type HttpClientOptions = {
     onRequest?: (
         config: InternalAxiosRequestConfig
     ) => InternalAxiosRequestConfig | void | Promise<InternalAxiosRequestConfig | void>;
+    /**
+     * Optional response hook invoked on each fulfilled response to inspect, log,
+     * validate, or transform the `AxiosResponse`.
+     */
+    onResponse?: (response: AxiosResponse) => AxiosResponse | void | Promise<AxiosResponse | void>;
     /**
      * Optional response error interceptor to transform or normalize upstream errors.
      */
@@ -74,6 +84,7 @@ export function createHttpClient({
     params,
     browserHeaders = true,
     onRequest,
+    onResponse,
     onResponseError,
 }: HttpClientOptions): AxiosInstance {
     const client = axios.create({
@@ -101,8 +112,11 @@ export function createHttpClient({
         });
     }
 
-    if (onResponseError) {
-        client.interceptors.response.use((response) => response, onResponseError);
+    if (onResponse || onResponseError) {
+        client.interceptors.response.use(
+            onResponse ? async (response) => (await onResponse(response)) ?? response : (response) => response,
+            onResponseError
+        );
     }
 
     return client;
