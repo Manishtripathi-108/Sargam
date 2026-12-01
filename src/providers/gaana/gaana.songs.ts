@@ -1,28 +1,21 @@
-import type { SongAudio, SongAudioQuality, SongLyrics, SongStream } from '../../types/core/song.model';
+import type { SongLyrics, StreamItem, StreamQuality } from '../../types/core/song.model';
 import type { GaanaSongLyricsResponse, GaanaSongResponse } from '../../types/gaana';
 import { decryptAudio } from '../../utils/decrypt.utils';
 import { AppError, assertData } from '../../utils/error.utils';
+import { buildStreamItemsFromAudio, selectPreferredStream } from '../../utils/stream.utils';
 import { extractId } from '../../utils/url.utils';
 import { gaanaClient } from './gaana.client';
 import GAANA_ROUTES from './gaana.routes';
+import { sanitizeGaanaSongResponse, sanitizeGaanaSuggestions } from './gaana.sanitizer';
 
-const pickGaanaAudioUrl = (audio: SongAudio, quality: SongAudioQuality): string | null => {
-    switch (quality) {
-        case 'very_low':
-            return audio.very_low ?? audio.low ?? audio.medium ?? audio.high ?? null;
-        case 'low':
-            return audio.low ?? audio.very_low ?? audio.medium ?? audio.high ?? null;
-        case 'medium':
-            return audio.medium ?? audio.low ?? audio.high ?? audio.very_low ?? null;
-        case 'high':
-        case 'lossless':
-        case 'hi_res':
-        default:
-            return audio.high ?? audio.medium ?? audio.low ?? audio.very_low ?? null;
-    }
+const GAANA_BITRATES: Record<'very_low' | 'low' | 'medium' | 'high', number> = {
+    very_low: 16,
+    low: 64,
+    medium: 128,
+    high: 320,
 };
 
-export async function getById(seokey: string) {
+async function fetchRawSongResponse(seokey: string): Promise<GaanaSongResponse> {
     const res = await gaanaClient.post<GaanaSongResponse>('/', null, {
         params: {
             seokey,
@@ -33,18 +26,15 @@ export async function getById(seokey: string) {
     return assertData(res.data, '[Gaana] Song not found');
 }
 
-export async function getByIds(ids: string | string[]): Promise<GaanaSongResponse[]> {
+export async function getById(seokey: string) {
+    const raw = await fetchRawSongResponse(seokey);
+    return sanitizeGaanaSongResponse(raw);
+}
+
+export async function getByIds(ids: string | string[]) {
     const seokey = Array.isArray(ids) ? ids.join(',') : ids;
-
-    const res = await gaanaClient.post<GaanaSongResponse>('/', null, {
-        params: {
-            seokey,
-            type: GAANA_ROUTES.SONG.DETAILS,
-        },
-    });
-
-    const data = assertData(res.data, '[Gaana] Song not found');
-    return [data];
+    const raw = await fetchRawSongResponse(seokey);
+    return [sanitizeGaanaSongResponse(raw)];
 }
 
 export async function getByLink(link: string) {
@@ -61,11 +51,12 @@ export async function getSuggestions(seokey: string, limit = 10) {
         },
     });
 
-    return assertData(res.data, '[Gaana] No suggestions found');
+    const data = assertData(res.data, '[Gaana] No suggestions found');
+    return sanitizeGaanaSuggestions(data);
 }
 
-export async function getStreamUrl(seokey: string, quality: SongAudioQuality = 'high'): Promise<SongStream> {
-    const data = await getById(seokey);
+export async function getStreams(seokey: string): Promise<StreamItem[]> {
+    const data = await fetchRawSongResponse(seokey);
     const track = data.tracks?.[0];
     const encrypted = track?.urls?.high?.message ?? track?.urls?.medium?.message ?? track?.urls?.auto?.message;
 
@@ -73,13 +64,30 @@ export async function getStreamUrl(seokey: string, quality: SongAudioQuality = '
         throw new AppError('[Gaana] Stream audio URLs unavailable for this song', 404);
     }
 
-    const urls = decryptAudio('gaana', encrypted);
-    return {
-        url: pickGaanaAudioUrl(urls, quality),
-        urls,
-        quality,
+    const audio = decryptAudio('gaana', encrypted);
+    const streams = buildStreamItemsFromAudio({
+        audio,
+        bitrates: GAANA_BITRATES,
+        mimeType: 'audio/mp4',
         source: 'gaana',
-    };
+    });
+
+    if (streams.length === 0) {
+        throw new AppError('[Gaana] Stream audio URLs unavailable for this song', 404);
+    }
+
+    return streams;
+}
+
+export async function getStreamUrl(seokey: string, quality: StreamQuality = 'high'): Promise<StreamItem> {
+    const streams = await getStreams(seokey);
+    const selected = selectPreferredStream(streams, quality);
+
+    if (!selected) {
+        throw new AppError('[Gaana] Stream audio URLs unavailable for this song', 404);
+    }
+
+    return selected;
 }
 
 export async function getLyrics(seokey: string): Promise<SongLyrics> {

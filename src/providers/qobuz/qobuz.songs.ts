@@ -1,6 +1,7 @@
-import type { SongAudioQuality, SongLyrics, SongStream } from '../../types/core/song.model';
+import type { SongLyrics, StreamItem, StreamQuality } from '../../types/core/song.model';
 import type { QobuzFileUrlResponse, QobuzQuality, QobuzStreamResponse, QobuzTrack } from '../../types/qobuz';
 import { AppError, assertData } from '../../utils/error.utils';
+import { normalizeSampleRateHz } from '../../utils/stream.utils';
 import { extractId } from '../../utils/url.utils';
 import { generateRequestSignature, getAuthHeaders } from './qobuz.auth';
 import { qobuzClient } from './qobuz.client';
@@ -9,7 +10,7 @@ import QOBUZ_ROUTES from './qobuz.routes';
 import axios from 'axios';
 import crypto from 'node:crypto';
 
-const QUALITY_MAP: Record<SongAudioQuality, QobuzQuality> = {
+const QUALITY_TO_QOBUZ: Record<StreamQuality, QobuzQuality> = {
     very_low: '5',
     low: '5',
     medium: '5',
@@ -18,12 +19,21 @@ const QUALITY_MAP: Record<SongAudioQuality, QobuzQuality> = {
     hi_res: '27',
 };
 
-const resolveQobuzQuality = (quality?: SongAudioQuality | QobuzQuality): QobuzQuality => {
+const QOBUZ_TO_QUALITY: Record<QobuzQuality, StreamQuality> = {
+    '5': 'high',
+    '6': 'lossless',
+    '7': 'hi_res',
+    '27': 'hi_res',
+};
+
+const QOBUZ_STREAM_TIERS: readonly StreamQuality[] = ['high', 'lossless', 'hi_res'];
+
+const resolveQobuzQuality = (quality?: StreamQuality | QobuzQuality): QobuzQuality => {
     if (!quality) return '6';
     if (quality === '5' || quality === '6' || quality === '7' || quality === '27') {
         return quality;
     }
-    return QUALITY_MAP[quality] ?? '6';
+    return QUALITY_TO_QOBUZ[quality] ?? '6';
 };
 
 export async function getById(track_id: string) {
@@ -85,10 +95,10 @@ export async function getPreviewUrl(
 ): Promise<{
     url: string;
     duration: number;
-    mimeType: string;
-    samplingRate: number;
-    bitDepth: number;
-    isPreview: boolean;
+    mime_type: string;
+    sample_rate: number | null;
+    bit_depth: number;
+    is_preview: boolean;
 }> {
     // For preview, use dummy secret - API returns preview regardless
     const timestamp = Math.floor(Date.now() / 1000);
@@ -111,19 +121,20 @@ export async function getPreviewUrl(
     return {
         url: data.url,
         duration: data.duration,
-        mimeType: data.mime_type,
-        samplingRate: data.sampling_rate,
-        bitDepth: data.bits_depth,
-        isPreview: data.file_type === 'preview' || data.duration <= 30,
+        mime_type: data.mime_type,
+        sample_rate: normalizeSampleRateHz(data.sampling_rate),
+        bit_depth: data.bits_depth,
+        is_preview: data.file_type === 'preview' || data.duration <= 30,
     };
 }
 
-/** Get stream URL - tries native Qobuz API first, then external fallbacks */
+/** Get one selected stream URL - tries native Qobuz API first, then external fallbacks */
 export async function getStreamUrl(
     trackId: string,
-    quality: SongAudioQuality | QobuzQuality = 'lossless'
-): Promise<SongStream> {
+    quality: StreamQuality | QobuzQuality = 'lossless'
+): Promise<StreamItem> {
     const qobuzQuality = resolveQobuzQuality(quality);
+    const mappedQuality = QOBUZ_TO_QUALITY[qobuzQuality];
     const errors: string[] = [];
 
     // Try native Qobuz API first
@@ -140,11 +151,12 @@ export async function getStreamUrl(
             } else {
                 return {
                     url: fileUrl.url,
-                    quality: qobuzQuality,
-                    mimeType: fileUrl.mime_type,
-                    bitDepth: fileUrl.bits_depth,
-                    sampleRate: fileUrl.sampling_rate,
-                    isPreview,
+                    quality: mappedQuality,
+                    mime_type: fileUrl.mime_type ?? null,
+                    bitrate_kbps: qobuzQuality === '5' ? 320 : null,
+                    bit_depth: fileUrl.bits_depth ?? null,
+                    sample_rate: normalizeSampleRateHz(fileUrl.sampling_rate),
+                    is_preview: isPreview,
                     source: 'qobuz_native',
                 };
             }
@@ -176,7 +188,12 @@ export async function getStreamUrl(
             if (res.data?.url) {
                 return {
                     url: res.data.url,
-                    quality: qobuzQuality,
+                    quality: mappedQuality,
+                    mime_type: qobuzQuality === '5' ? 'audio/mpeg' : 'audio/flac',
+                    bitrate_kbps: qobuzQuality === '5' ? 320 : null,
+                    bit_depth: qobuzQuality === '6' ? 16 : qobuzQuality === '5' ? null : 24,
+                    sample_rate: qobuzQuality === '7' ? 96000 : qobuzQuality === '27' ? 192000 : 44100,
+                    is_preview: false,
                     source: api.name,
                 };
             }
@@ -189,6 +206,27 @@ export async function getStreamUrl(
     }
 
     throw new AppError(`[Qobuz] Failed to get stream URL from all sources. Errors: ${errors.join('; ')}`, 502);
+}
+
+/** Get all available stream qualities across Qobuz quality tiers */
+export async function getStreams(trackId: string): Promise<StreamItem[]> {
+    const settled = await Promise.allSettled(QOBUZ_STREAM_TIERS.map((tier) => getStreamUrl(trackId, tier)));
+
+    const seenUrls = new Set<string>();
+    const streams: StreamItem[] = [];
+
+    for (const result of settled) {
+        if (result.status === 'fulfilled' && !seenUrls.has(result.value.url)) {
+            seenUrls.add(result.value.url);
+            streams.push(result.value);
+        }
+    }
+
+    if (streams.length === 0) {
+        throw new AppError('[Qobuz] Failed to get stream URLs for this track', 502);
+    }
+
+    return streams;
 }
 
 export async function getLyrics(_id: string): Promise<SongLyrics> {

@@ -9,7 +9,7 @@ import type {
     SearchPlaylist,
     SearchSong,
 } from '../../types/core/search.model';
-import type { QualityTag, Song, SongBase } from '../../types/core/song.model';
+import type { AudioMode, QualityTag, Song, SongBase } from '../../types/core/song.model';
 import type {
     TidalAlbum,
     TidalArtist,
@@ -45,36 +45,45 @@ export const imgFromTidal = (uuid?: string | null): ImageAsset => {
 /*                            QUALITY TAG NORMALIZATION                       */
 /* -------------------------------------------------------------------------- */
 
-export const normalizeQualityTags = (
-    tags?: string[],
-    audioQuality?: TidalAudioQuality | string,
-    audioModes?: TidalAudioMode[] | string[]
-): QualityTag[] => {
+export const normalizeQualityTags = (tags?: string[], audioQuality?: TidalAudioQuality | string): QualityTag[] => {
     const set = new Set<QualityTag>();
 
     if (tags) {
         for (const tag of tags) {
-            if (tag === 'HIRES_LOSSLESS' || tag === 'HI_RES') {
+            if (tag === 'HIRES_LOSSLESS') {
+                set.add('HIRES_LOSSLESS');
+            } else if (tag === 'HI_RES') {
                 set.add('HI_RES');
             } else if (tag === 'LOSSLESS') {
                 set.add('LOSSLESS');
-            } else if (tag === 'DOLBY_ATMOS') {
-                set.add('DOLBY_ATMOS');
             } else if (tag === 'MQA') {
                 set.add('MQA');
             }
         }
     }
 
-    if (audioQuality === 'HI_RES' || audioQuality === 'HI_RES_LOSSLESS') {
+    if (audioQuality === 'HI_RES_LOSSLESS') {
+        set.add('HIRES_LOSSLESS');
+    } else if (audioQuality === 'HI_RES') {
         set.add('HI_RES');
     } else if (audioQuality === 'LOSSLESS') {
         set.add('LOSSLESS');
     } else if (audioQuality === 'HIGH') {
         set.add('HIGH');
+    } else if (audioQuality === 'LOW') {
+        set.add('STANDARD');
     }
 
-    if (audioModes?.includes('DOLBY_ATMOS')) {
+    return Array.from(set);
+};
+
+export const normalizeAudioModes = (
+    tags?: string[],
+    audioModes?: TidalAudioMode[] | string[]
+): AudioMode[] => {
+    const set = new Set<AudioMode>();
+
+    if (tags?.includes('DOLBY_ATMOS') || audioModes?.includes('DOLBY_ATMOS')) {
         set.add('DOLBY_ATMOS');
     }
     if (audioModes?.includes('SONY_360RA')) {
@@ -82,6 +91,23 @@ export const normalizeQualityTags = (
     }
 
     return Array.from(set);
+};
+
+const normalizeTidalQuality = (audioQuality?: TidalAudioQuality | string): QualityTag | null => {
+    switch (audioQuality) {
+        case 'HI_RES_LOSSLESS':
+            return 'HIRES_LOSSLESS';
+        case 'HI_RES':
+            return 'HI_RES';
+        case 'LOSSLESS':
+            return 'LOSSLESS';
+        case 'HIGH':
+            return 'HIGH';
+        case 'LOW':
+            return 'STANDARD';
+        default:
+            return null;
+    }
 };
 
 /* -------------------------------------------------------------------------- */
@@ -130,17 +156,18 @@ export const mapSongBase = (t: TidalTrack): SongBase => ({
         type: 'album',
     },
     artists: t.artists?.map(mapArtistBase) ?? (t.artist ? [mapArtistBase(t.artist)] : []),
-    quality_tags: normalizeQualityTags(t.mediaMetadata?.tags, t.audioQuality, t.audioModes),
-    audio_quality: t.audioQuality ?? null,
+    quality_tags: normalizeQualityTags(t.mediaMetadata?.tags, t.audioQuality),
+    audio_quality: normalizeTidalQuality(t.audioQuality),
     isrc: t.isrc ?? null,
     version: t.version ?? null,
     popularity: t.popularity ?? null,
 });
 
 export const mapSong = (t: TidalTrack): Song => {
-    const qualityTags = normalizeQualityTags(t.mediaMetadata?.tags, t.audioQuality, t.audioModes);
-    const isDolbyAtmos =
-        Boolean(t.audioModes?.includes('DOLBY_ATMOS')) || Boolean(t.mediaMetadata?.tags?.includes('DOLBY_ATMOS'));
+    const qualityTags = normalizeQualityTags(t.mediaMetadata?.tags, t.audioQuality);
+    const audioModes = normalizeAudioModes(t.mediaMetadata?.tags, t.audioModes);
+    const isDolbyAtmos = audioModes.includes('DOLBY_ATMOS');
+    const isHiRes = qualityTags.includes('HI_RES') || qualityTags.includes('HIRES_LOSSLESS');
 
     return {
         id: String(t.id),
@@ -165,15 +192,14 @@ export const mapSong = (t: TidalTrack): Song => {
             type: 'album',
         },
         artists: t.artists?.map(mapArtistBase) ?? (t.artist ? [mapArtistBase(t.artist)] : []),
-        audio: {},
 
         // Audiophile & Audio Quality
         quality_tags: qualityTags,
-        audio_quality: t.audioQuality ?? null,
-        audio_modes: t.audioModes ?? [],
+        audio_quality: normalizeTidalQuality(t.audioQuality),
+        audio_modes: audioModes,
         is_dolby_atmos: isDolbyAtmos,
-        bit_depth: qualityTags.includes('HI_RES') ? 24 : qualityTags.includes('LOSSLESS') ? 16 : null,
-        sample_rate: qualityTags.includes('HI_RES') ? 96 : qualityTags.includes('LOSSLESS') ? 44.1 : null,
+        bit_depth: isHiRes ? 24 : qualityTags.includes('LOSSLESS') ? 16 : null,
+        sample_rate: isHiRes ? 96000 : qualityTags.includes('LOSSLESS') ? 44100 : null,
 
         // Music Acoustics & Volume Normalization
         bpm: t.bpm ?? null,
@@ -200,9 +226,9 @@ export const mapSong = (t: TidalTrack): Song => {
 /* -------------------------------------------------------------------------- */
 
 export const mapAlbumBase = (a: TidalAlbum | TidalSearchAlbum): Omit<Album, 'songs'> => {
-    const qualityTags = normalizeQualityTags(a.mediaMetadata?.tags, a.audioQuality, a.audioModes);
-    const isDolbyAtmos =
-        Boolean(a.audioModes?.includes('DOLBY_ATMOS')) || Boolean(a.mediaMetadata?.tags?.includes('DOLBY_ATMOS'));
+    const qualityTags = normalizeQualityTags(a.mediaMetadata?.tags, a.audioQuality);
+    const audioModes = normalizeAudioModes(a.mediaMetadata?.tags, a.audioModes);
+    const isDolbyAtmos = audioModes.includes('DOLBY_ATMOS');
 
     return {
         id: String(a.id),
@@ -218,8 +244,8 @@ export const mapAlbumBase = (a: TidalAlbum | TidalSearchAlbum): Omit<Album, 'son
 
         // Quality & Modes
         quality_tags: qualityTags,
-        audio_quality: a.audioQuality ?? null,
-        audio_modes: a.audioModes ?? [],
+        audio_quality: normalizeTidalQuality(a.audioQuality),
+        audio_modes: audioModes,
         is_dolby_atmos: isDolbyAtmos,
 
         // Catalog Details
@@ -335,7 +361,7 @@ export const mapGlobalSearch = (res: TidalSearchAllResponse): GlobalSearchResult
                 image: imgFromTidal(t.album?.cover),
                 album: t.album?.title ?? '',
                 artists: t.artists?.map((a) => a.name).join(', ') ?? t.artist?.name ?? '',
-                quality_tags: normalizeQualityTags(t.mediaMetadata?.tags, t.audioQuality, t.audioModes),
+                quality_tags: normalizeQualityTags(t.mediaMetadata?.tags, t.audioQuality),
             })) ?? [],
         albums:
             res.albums?.items.map((a) => ({
@@ -344,7 +370,7 @@ export const mapGlobalSearch = (res: TidalSearchAllResponse): GlobalSearchResult
                 type: 'album' as const,
                 image: imgFromTidal(a.cover),
                 artists: a.artists?.map((art) => art.name).join(', ') ?? a.artist?.name ?? '',
-                quality_tags: normalizeQualityTags(a.mediaMetadata?.tags, a.audioQuality, a.audioModes),
+                quality_tags: normalizeQualityTags(a.mediaMetadata?.tags, a.audioQuality),
             })) ?? [],
     };
 };

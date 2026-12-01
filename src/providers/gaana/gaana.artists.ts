@@ -6,6 +6,7 @@ import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
 import { gaanaClient } from './gaana.client';
 import GAANA_ROUTES from './gaana.routes';
+import { sanitizeGaanaArtistEntities } from './gaana.sanitizer';
 
 export async function getById(id: string) {
     const res = await gaanaClient.post<GaanaArtistResponse>('/', null, {
@@ -57,7 +58,7 @@ export async function getSongs({
     const data = assertData(res.data, '[Gaana] Artist tracks not found');
 
     return createPaginatedResponse({
-        items: data.entities ?? [],
+        items: sanitizeGaanaArtistEntities(data.entities),
         offset: safeOffset,
         limit: safeLimit,
         total: safeParseNumber(data.count),

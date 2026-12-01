@@ -4,6 +4,7 @@ import {
     getSongLyrics,
     getSongsByIds,
     getSongStream,
+    getSongStreams,
     getSongSuggestions,
 } from '../services/song.service';
 import {
@@ -77,10 +78,23 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
                 params: idParam,
                 querystring: streamQuery,
                 tags: ['songs'],
-                summary: 'Retrieve song stream URLs',
+                summary: 'Retrieve one selected stream for a song',
             },
         },
         async (req) => getSongStream(req.params.id, req.query.quality, { provider: req.query.provider })
+    );
+
+    api.get(
+        '/songs/:id/streams',
+        {
+            schema: {
+                params: idParam,
+                querystring: providerQuery,
+                tags: ['songs'],
+                summary: 'Retrieve all available stream qualities for a song',
+            },
+        },
+        async (req) => getSongStreams(req.params.id, { provider: req.query.provider })
     );
 
     api.get(

@@ -9,7 +9,7 @@ import type {
     SearchPlaylist,
     SearchSong,
 } from '../../types/core/search.model';
-import type { QualityTag, Song, SongBase } from '../../types/core/song.model';
+import type { AudioMode, QualityTag, Song, SongBase } from '../../types/core/song.model';
 import type {
     SaavnAlbumResponse,
     SaavnArtistBaseResponse,
@@ -23,7 +23,6 @@ import type {
     SaavnSongResponse,
 } from '../../types/saavn';
 import { createFallbackImageAsset, decodeHtmlEntities, safeParseNumber } from '../../utils/common.utils';
-import { decryptAudio } from '../../utils/decrypt.utils';
 import { AppError } from '../../utils/error.utils';
 import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { upgradeToHttps } from '../../utils/url.utils';
@@ -52,21 +51,15 @@ export const mapArtistBase = (a: SaavnArtistBaseResponse): ArtistBase => ({
 });
 
 export const mapSong = (s: SaavnSongResponse): Song => {
-    // Guard: required fields must be present
-    if (!s.id || !s.title || !s.more_info?.encrypted_media_url) {
+    // Guard: required metadata fields must be present
+    if (!s.id || !s.title) {
         throw new AppError(`[Saavn] Data corruption: missing fields for song ${s.id ?? 'unknown'}`, 502);
     }
 
-    const audio = decryptAudio('saavn', s.more_info.encrypted_media_url);
-    if (!audio) {
-        throw new AppError(`[Saavn] Data corruption: audio missing for song ${s.id}`, 502);
-    }
-
     const isDolbyAtmos = Boolean(s.more_info?.is_dolby_content);
-    const qualityTags: QualityTag[] = [];
-    if (isDolbyAtmos) qualityTags.push('DOLBY_ATMOS');
-    if (s.more_info?.['320kbps'] === 'true') qualityTags.push('HIGH');
-    if (audio.lossless) qualityTags.push('LOSSLESS');
+    const primaryQuality: QualityTag = s.more_info?.['320kbps'] === 'true' ? 'HIGH' : 'STANDARD';
+    const qualityTags: QualityTag[] = [primaryQuality];
+    const audioModes: AudioMode[] = isDolbyAtmos ? ['DOLBY_ATMOS'] : [];
 
     return {
         id: s.id,
@@ -87,12 +80,11 @@ export const mapSong = (s: SaavnSongResponse): Song => {
         },
         artists: s.more_info?.artistMap?.primary_artists?.map(mapArtistBase) ?? [],
         image: imgFromSaavn(s.image),
-        audio,
 
         // Audiophile & Audio Quality
         quality_tags: qualityTags,
-        audio_quality: isDolbyAtmos ? 'DOLBY_ATMOS' : s.more_info?.['320kbps'] === 'true' ? 'HIGH' : 'MEDIUM',
-        audio_modes: isDolbyAtmos ? ['STEREO', 'DOLBY_ATMOS'] : ['STEREO'],
+        audio_quality: primaryQuality,
+        audio_modes: audioModes,
         is_dolby_atmos: isDolbyAtmos,
         bit_depth: null,
         sample_rate: null,
@@ -118,10 +110,8 @@ export const mapSong = (s: SaavnSongResponse): Song => {
 };
 
 export const mapSongBase = (s: SaavnSongResponse): SongBase => {
-    const isDolbyAtmos = Boolean(s.more_info?.is_dolby_content);
-    const qualityTags: QualityTag[] = [];
-    if (isDolbyAtmos) qualityTags.push('DOLBY_ATMOS');
-    if (s.more_info?.['320kbps'] === 'true') qualityTags.push('HIGH');
+    const primaryQuality: QualityTag = s.more_info?.['320kbps'] === 'true' ? 'HIGH' : 'STANDARD';
+    const qualityTags: QualityTag[] = [primaryQuality];
 
     return {
         id: s.id,
@@ -139,7 +129,7 @@ export const mapSongBase = (s: SaavnSongResponse): SongBase => {
         artists: s.more_info?.artistMap?.primary_artists?.map(mapArtistBase) ?? [],
         image: imgFromSaavn(s.image),
         quality_tags: qualityTags,
-        audio_quality: isDolbyAtmos ? 'DOLBY_ATMOS' : s.more_info?.['320kbps'] === 'true' ? 'HIGH' : 'MEDIUM',
+        audio_quality: primaryQuality,
         isrc: null,
         version: null,
         popularity: safeParseNumber(s.play_count),
@@ -181,9 +171,9 @@ export const mapAlbum = (a: SaavnAlbumResponse): Album => {
         songs: a.list?.map(mapSongBase) ?? [],
 
         // Enriched Fields
-        quality_tags: isDolbyAtmos ? ['DOLBY_ATMOS'] : ['HIGH'],
-        audio_quality: isDolbyAtmos ? 'DOLBY_ATMOS' : 'HIGH',
-        audio_modes: isDolbyAtmos ? ['STEREO', 'DOLBY_ATMOS'] : ['STEREO'],
+        quality_tags: ['HIGH'],
+        audio_quality: 'HIGH',
+        audio_modes: isDolbyAtmos ? ['DOLBY_ATMOS'] : [],
         is_dolby_atmos: isDolbyAtmos,
         duration_ms: null,
         number_of_volumes: 1,
@@ -209,9 +199,9 @@ export const mapAlbumBase = (a: SaavnAlbumResponse): Omit<Album, 'songs'> => {
         image: imgFromSaavn(a.image),
 
         // Enriched Fields
-        quality_tags: isDolbyAtmos ? ['DOLBY_ATMOS'] : ['HIGH'],
-        audio_quality: isDolbyAtmos ? 'DOLBY_ATMOS' : 'HIGH',
-        audio_modes: isDolbyAtmos ? ['STEREO', 'DOLBY_ATMOS'] : ['STEREO'],
+        quality_tags: ['HIGH'],
+        audio_quality: 'HIGH',
+        audio_modes: isDolbyAtmos ? ['DOLBY_ATMOS'] : [],
         is_dolby_atmos: isDolbyAtmos,
         duration_ms: null,
         number_of_volumes: 1,

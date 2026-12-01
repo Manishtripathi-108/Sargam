@@ -1,28 +1,21 @@
-import type { Song, SongAudio, SongAudioQuality, SongLyrics, SongStream } from '../../types/core/song.model';
+import type { Song, SongLyrics, StreamItem, StreamQuality } from '../../types/core/song.model';
 import type { SaavnLyrics, SaavnSongResponse, SaavnSongSuggestionResponse } from '../../types/saavn';
+import { decryptAudio } from '../../utils/decrypt.utils';
 import { AppError, assertData } from '../../utils/error.utils';
+import { buildStreamItemsFromAudio, selectPreferredStream } from '../../utils/stream.utils';
 import { extractId } from '../../utils/url.utils';
 import { saavnClient } from './saavn.client';
 import { mapSong } from './saavn.mapper';
 import SAAVN_ROUTES from './saavn.routes';
 
-const pickAudioUrl = (audio: SongAudio, quality: SongAudioQuality): string | null => {
-    switch (quality) {
-        case 'very_low':
-            return audio.very_low ?? audio.low ?? audio.medium ?? audio.high ?? null;
-        case 'low':
-            return audio.low ?? audio.very_low ?? audio.medium ?? audio.high ?? null;
-        case 'medium':
-            return audio.medium ?? audio.low ?? audio.high ?? audio.very_low ?? null;
-        case 'high':
-        case 'lossless':
-        case 'hi_res':
-        default:
-            return audio.high ?? audio.medium ?? audio.low ?? audio.very_low ?? null;
-    }
+const SAAVN_BITRATES: Record<'very_low' | 'low' | 'medium' | 'high', number> = {
+    very_low: 12,
+    low: 96,
+    medium: 160,
+    high: 320,
 };
 
-export async function getById(id: string): Promise<Song> {
+async function fetchRawSong(id: string): Promise<SaavnSongResponse> {
     const res = await saavnClient.get<{ songs: SaavnSongResponse[] }>('/', {
         params: {
             pids: id,
@@ -34,7 +27,12 @@ export async function getById(id: string): Promise<Song> {
         res.data?.songs,
         '[Saavn] Song not found',
         () => !res.data?.songs || res.data.songs.length === 0
-    ).map(mapSong)[0];
+    )[0];
+}
+
+export async function getById(id: string): Promise<Song> {
+    const raw = await fetchRawSong(id);
+    return mapSong(raw);
 }
 
 export async function getByIds(ids: string | string[]): Promise<Song[]> {
@@ -115,18 +113,38 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
         .slice(0, limit);
 }
 
-export async function getStreamUrl(id: string, quality: SongAudioQuality = 'high'): Promise<SongStream> {
-    const song = await getById(id);
-    if (!song.audio) {
+export async function getStreams(id: string): Promise<StreamItem[]> {
+    const raw = await fetchRawSong(id);
+    const encrypted = raw.more_info?.encrypted_media_url;
+
+    if (!encrypted) {
         throw new AppError('[Saavn] Stream audio URLs unavailable for this song', 404);
     }
 
-    return {
-        url: pickAudioUrl(song.audio, quality),
-        urls: song.audio,
-        quality,
+    const audio = decryptAudio('saavn', encrypted);
+    const streams = buildStreamItemsFromAudio({
+        audio,
+        bitrates: SAAVN_BITRATES,
+        mimeType: 'audio/mp4',
         source: 'saavn',
-    };
+    });
+
+    if (streams.length === 0) {
+        throw new AppError('[Saavn] Stream audio URLs unavailable for this song', 404);
+    }
+
+    return streams;
+}
+
+export async function getStreamUrl(id: string, quality: StreamQuality = 'high'): Promise<StreamItem> {
+    const streams = await getStreams(id);
+    const selected = selectPreferredStream(streams, quality);
+
+    if (!selected) {
+        throw new AppError('[Saavn] Stream audio URLs unavailable for this song', 404);
+    }
+
+    return selected;
 }
 
 export async function getLyrics(songId: string): Promise<SongLyrics> {

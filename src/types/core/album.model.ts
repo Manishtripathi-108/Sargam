@@ -1,7 +1,7 @@
 import type { Prettify } from '../helper.types';
 import type { ArtistBase } from './artist.model';
 import type { ImageAsset } from './image.model';
-import type { QualityTag, SongBase } from './song.model';
+import type { AudioMode, QualityTag, SongBase } from './song.model';
 
 export type AlbumType = 'single' | 'album' | 'compilation' | 'ep';
 
@@ -24,8 +24,8 @@ export type Album = Prettify<
 
         // Audiophile & Audio Quality
         quality_tags: QualityTag[];
-        audio_quality: string | null;
-        audio_modes: string[];
+        audio_quality: QualityTag | null;
+        audio_modes: AudioMode[];
         is_dolby_atmos: boolean;
 
         // Catalog & Release Details

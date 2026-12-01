@@ -1,6 +1,6 @@
 import type { Paginated } from '../types/core/pagination.model';
 import type { SearchParams } from '../types/core/search.model';
-import type { SongAudioQuality, SongLyrics, SongStream } from '../types/core/song.model';
+import type { SongLyrics, StreamItem, StreamQuality } from '../types/core/song.model';
 import type { SortBy, SortOrder } from '../validators/common.validators';
 
 export type PaginationInput = {
@@ -19,7 +19,8 @@ export interface ProviderSongsModule {
     getByIds(ids: string | string[]): Promise<unknown[]>;
     getByLink(link: string): Promise<unknown>;
     getSuggestions(id: string, limit?: number): Promise<unknown>;
-    getStreamUrl(id: string, quality?: SongAudioQuality): Promise<SongStream>;
+    getStreamUrl(id: string, quality?: StreamQuality): Promise<StreamItem>;
+    getStreams(id: string): Promise<StreamItem[]>;
     getLyrics(id: string): Promise<SongLyrics>;
 }
 

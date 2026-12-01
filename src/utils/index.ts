@@ -4,4 +4,5 @@ export * from './environment.utils';
 export * from './error.utils';
 export * from './http.utils';
 export * from './pagination.utils';
+export * from './stream.utils';
 export * from './url.utils';

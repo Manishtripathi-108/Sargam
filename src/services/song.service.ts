@@ -1,5 +1,5 @@
 import { resolveProvider, type ServiceOptions } from '../providers';
-import type { SongAudioQuality } from '../types/core/song.model';
+import type { SongStreamResponse, SongStreamsResponse, StreamQuality } from '../types/core/song.model';
 import { executeProvider } from '../utils/error.utils';
 
 export const getSongById = (id: string, opts: ServiceOptions) =>
@@ -14,8 +14,36 @@ export const getSongByLink = (link: string, opts: ServiceOptions) =>
 export const getSongSuggestions = (id: string, limit = 10, opts: ServiceOptions) =>
     executeProvider(() => resolveProvider(opts).songs.getSuggestions(id, limit), 'Failed to fetch suggestions');
 
-export const getSongStream = (id: string, quality: SongAudioQuality | undefined, opts: ServiceOptions) =>
-    executeProvider(() => resolveProvider(opts).songs.getStreamUrl(id, quality), 'Failed to fetch stream URL');
+export const getSongStream = async (
+    id: string,
+    quality: StreamQuality | undefined,
+    opts: ServiceOptions
+): Promise<SongStreamResponse> => {
+    const stream = await executeProvider(
+        () => resolveProvider(opts).songs.getStreamUrl(id, quality),
+        'Failed to fetch stream URL'
+    );
+
+    return {
+        provider: opts.provider,
+        song_id: id,
+        requested_quality: quality ?? null,
+        stream,
+    };
+};
+
+export const getSongStreams = async (id: string, opts: ServiceOptions): Promise<SongStreamsResponse> => {
+    const streams = await executeProvider(
+        () => resolveProvider(opts).songs.getStreams(id),
+        'Failed to fetch stream URLs'
+    );
+
+    return {
+        provider: opts.provider,
+        song_id: id,
+        streams,
+    };
+};
 
 export const getSongLyrics = (id: string, opts: ServiceOptions) =>
     executeProvider(() => resolveProvider(opts).songs.getLyrics(id), 'Failed to fetch lyrics');

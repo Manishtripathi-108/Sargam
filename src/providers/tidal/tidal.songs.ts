@@ -1,4 +1,4 @@
-import type { Song, SongAudioQuality, SongLyrics, SongStream } from '../../types/core/song.model';
+import type { Song, SongLyrics, StreamItem, StreamQuality } from '../../types/core/song.model';
 import type { TidalPaginatedResponse, TidalTrack } from '../../types/tidal';
 import { AppError, assertData } from '../../utils/error.utils';
 import { extractId } from '../../utils/url.utils';
@@ -80,7 +80,11 @@ export async function getByIsrc(isrc: string): Promise<Song[]> {
     return data.items.map(mapSong);
 }
 
-export async function getStreamUrl(_id: string, _quality?: SongAudioQuality): Promise<SongStream> {
+export async function getStreamUrl(_id: string, _quality?: StreamQuality): Promise<StreamItem> {
+    throw new AppError('[Tidal] Stream URLs require user subscription authentication and are not supported', 501);
+}
+
+export async function getStreams(_id: string): Promise<StreamItem[]> {
     throw new AppError('[Tidal] Stream URLs require user subscription authentication and are not supported', 501);
 }
 

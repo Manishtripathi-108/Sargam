@@ -1,39 +1,53 @@
+import type { Provider } from '../../validators/common.validators';
 import type { Prettify } from '../helper.types';
 import type { AlbumBase } from './album.model';
 import type { ArtistBase } from './artist.model';
 import type { ImageAsset } from './image.model';
 
-export type QualityTag =
-    | 'LOSSLESS'
-    | 'HI_RES'
-    | 'HIRES_LOSSLESS'
-    | 'DOLBY_ATMOS'
-    | 'SPATIAL_AUDIO'
-    | '360_REALITY_AUDIO'
-    | 'MQA'
-    | 'HIGH'
-    | 'STANDARD';
+export type QualityTag = 'STANDARD' | 'HIGH' | 'LOSSLESS' | 'HI_RES' | 'HIRES_LOSSLESS' | 'MQA';
 
-export type SongAudioQuality = 'very_low' | 'low' | 'medium' | 'high' | 'lossless' | 'hi_res';
+export type AudioMode = 'DOLBY_ATMOS' | 'SPATIAL_AUDIO' | '360_REALITY_AUDIO';
 
-export type SongAudio = {
-    very_low?: string;
-    low?: string;
-    medium?: string;
-    high?: string;
-    lossless?: string;
-    hi_res?: string;
+export type StreamQuality = 'very_low' | 'low' | 'medium' | 'high' | 'lossless' | 'hi_res';
+
+/**
+ * Internal map of decrypted/resolved audio stream URLs keyed by quality tier.
+ * Never included in song metadata responses; only consumed by stream endpoints.
+ */
+export type SongAudio = Partial<Record<StreamQuality, string>>;
+
+/**
+ * Single playable stream entry returned by `/songs/:id/stream` and `/songs/:id/streams`.
+ */
+export type StreamItem = {
+    url: string;
+    quality: StreamQuality;
+    mime_type: string | null;
+    bitrate_kbps: number | null;
+    bit_depth: number | null;
+    /** Audio sample rate in Hz (e.g., 44100, 96000, 192000) */
+    sample_rate: number | null;
+    is_preview: boolean;
+    source: string;
 };
 
-export type SongStream = {
-    url: string | null;
-    urls?: SongAudio;
-    quality?: string;
-    mimeType?: string;
-    bitDepth?: number;
-    sampleRate?: number;
-    isPreview?: boolean;
-    source: string;
+/**
+ * Response payload for `GET /api/songs/:id/stream` (one selected stream).
+ */
+export type SongStreamResponse = {
+    provider: Provider;
+    song_id: string;
+    requested_quality: StreamQuality | null;
+    stream: StreamItem;
+};
+
+/**
+ * Response payload for `GET /api/songs/:id/streams` (all available stream qualities).
+ */
+export type SongStreamsResponse = {
+    provider: Provider;
+    song_id: string;
+    streams: StreamItem[];
 };
 
 export type SongLyrics = {
@@ -53,7 +67,7 @@ export type SongBase = {
     album: AlbumBase;
     artists: ArtistBase[];
     quality_tags?: QualityTag[];
-    audio_quality?: string | null;
+    audio_quality?: QualityTag | null;
     isrc?: string | null;
     version?: string | null;
     popularity?: number | null;
@@ -65,14 +79,14 @@ export type Song = Prettify<
         track_number: number | null;
         release_date: string | null;
         copyright: string | null;
-        audio?: SongAudio;
 
         // Audiophile & Audio Quality
         quality_tags: QualityTag[];
-        audio_quality: string | null;
-        audio_modes: string[];
+        audio_quality: QualityTag | null;
+        audio_modes: AudioMode[];
         is_dolby_atmos: boolean;
         bit_depth: number | null;
+        /** Audio sample rate in Hz (e.g., 44100, 96000, 192000) */
         sample_rate: number | null;
 
         // Music Acoustics & Volume Normalization

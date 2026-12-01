@@ -22,9 +22,9 @@ export const positiveInt = (min = 1, max?: number) => {
 export const providerEnum = z.enum(['saavn', 'gaana', 'qobuz', 'tidal']);
 
 /**
- * Audio stream quality enum
+ * Stream quality tier enum
  */
-export const audioQualityEnum = z.enum(['very_low', 'low', 'medium', 'high', 'lossless', 'hi_res']);
+export const streamQualityEnum = z.enum(['very_low', 'low', 'medium', 'high', 'lossless', 'hi_res']);
 
 /**
  * Search type enum
@@ -174,7 +174,7 @@ export const suggestionsQuery = z.object({
  * Stream query (optional quality + provider)
  */
 export const streamQuery = z.object({
-    quality: audioQualityEnum.optional(),
+    quality: streamQualityEnum.optional(),
     ...providerQuery.shape,
 });
 
