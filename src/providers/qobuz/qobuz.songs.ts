@@ -3,6 +3,8 @@ import type { QobuzFileUrlResponse, QobuzQuality, QobuzStreamResponse, QobuzTrac
 import { AppError, assertData } from '../../utils/error.utils';
 import { normalizeSampleRateHz } from '../../utils/stream.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
+import { getTopTracks as getArtistTopTracks } from './qobuz.artists';
 import { generateRequestSignature, getAuthHeaders } from './qobuz.auth';
 import { qobuzClient } from './qobuz.client';
 import { getAppCredentials } from './qobuz.extractor';
@@ -227,6 +229,25 @@ export async function getStreams(trackId: string): Promise<StreamItem[]> {
     }
 
     return streams;
+}
+
+export async function getRelated({
+    id,
+    by = 'artist',
+    limit = 10,
+    offset = 0,
+}: PaginationInput & { by?: 'artist' | 'actor' }) {
+    if (by === 'actor') {
+        throw new AppError('[Qobuz] Actor-based related songs are not supported by this provider', 501);
+    }
+
+    const track = await getById(id);
+    const artistId = track.performer?.id;
+    if (!artistId) {
+        throw new AppError('[Qobuz] No primary artist found for related tracks', 404);
+    }
+
+    return getArtistTopTracks({ id: String(artistId), limit, offset });
 }
 
 export async function getLyrics(_id: string): Promise<SongLyrics> {

@@ -27,7 +27,15 @@ export async function all(p: SearchParams) {
         },
     });
 
-    return assertData(res.data, '[Qobuz] Search failed');
+    return assertData(
+        res.data,
+        '[Qobuz] No results found',
+        (d) =>
+            !d.tracks?.items?.length &&
+            !d.albums?.items?.length &&
+            !d.artists?.items?.length &&
+            !d.playlists?.items?.length
+    );
 }
 
 export async function songs(p: SearchParams) {
@@ -41,7 +49,7 @@ export async function songs(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Qobuz] Song search failed');
+    const data = assertData(res.data, '[Qobuz] No songs found', (d) => !d.tracks?.items?.length);
 
     return createPaginatedResponse({
         items: data.tracks.items,
@@ -62,7 +70,7 @@ export async function albums(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Qobuz] Album search failed');
+    const data = assertData(res.data, '[Qobuz] No albums found', (d) => !d.albums?.items?.length);
 
     return createPaginatedResponse({
         items: data.albums.items,
@@ -83,7 +91,7 @@ export async function artists(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Qobuz] Artist search failed');
+    const data = assertData(res.data, '[Qobuz] No artists found', (d) => !d.artists?.items?.length);
 
     return createPaginatedResponse({
         items: data.artists.items,
@@ -104,7 +112,7 @@ export async function playlists(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Qobuz] Playlist search failed');
+    const data = assertData(res.data, '[Qobuz] No playlists found', (d) => !d.playlists?.items?.length);
 
     return createPaginatedResponse({
         items: data.playlists.items,

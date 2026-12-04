@@ -4,6 +4,8 @@ import { decryptAudio } from '../../utils/decrypt.utils';
 import { AppError, assertData } from '../../utils/error.utils';
 import { buildStreamItemsFromAudio, selectPreferredStream } from '../../utils/stream.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
+import { getSongs as getArtistSongs } from './gaana.artists';
 import { gaanaClient } from './gaana.client';
 import GAANA_ROUTES from './gaana.routes';
 
@@ -22,7 +24,11 @@ export async function getById(seokey: string) {
         },
     });
 
-    return assertData(res.data, '[Gaana] Song not found');
+    return assertData(
+        res.data,
+        '[Gaana] Song not found',
+        (d) => !Array.isArray(d.tracks) || d.tracks.length === 0 || !d.tracks[0]?.track_id
+    );
 }
 
 export async function getByIds(ids: string | string[]) {
@@ -37,7 +43,7 @@ export async function getByLink(link: string) {
 }
 
 export async function getSuggestions(seokey: string, limit = 10) {
-    const res = await gaanaClient.post<Record<string, unknown>>('/', null, {
+    const res = await gaanaClient.post<{ tracks?: unknown[] }>('/', null, {
         params: {
             seokey,
             limit,
@@ -45,7 +51,11 @@ export async function getSuggestions(seokey: string, limit = 10) {
         },
     });
 
-    return assertData(res.data, '[Gaana] No suggestions found');
+    return assertData(
+        res.data,
+        '[Gaana] No suggestions found',
+        (d) => !Array.isArray(d.tracks) || d.tracks.length === 0
+    );
 }
 
 export async function getStreams(seokey: string): Promise<StreamItem[]> {
@@ -81,6 +91,25 @@ export async function getStreamUrl(seokey: string, quality: StreamQuality = 'hig
     }
 
     return selected;
+}
+
+export async function getRelated({
+    id,
+    by = 'artist',
+    limit = 10,
+    offset = 0,
+}: PaginationInput & { by?: 'artist' | 'actor' }) {
+    if (by === 'actor') {
+        throw new AppError('[Gaana] Actor-based related songs are not supported by this provider', 501);
+    }
+
+    const data = await getById(id);
+    const artistId = data.tracks?.[0]?.artist?.[0]?.artist_id;
+    if (!artistId) {
+        throw new AppError('[Gaana] No primary artist found for related songs', 404);
+    }
+
+    return getArtistSongs({ id: artistId, limit, offset });
 }
 
 export async function getLyrics(seokey: string): Promise<SongLyrics> {

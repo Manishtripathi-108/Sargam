@@ -1,5 +1,10 @@
-import { getPlaylistById, getPlaylistByLink, getPlaylistSongs } from '../services/playlist.service';
-import { idParam, linkQuery, optionalPaginationQuery, providerQuery } from '../validators/common.validators';
+import {
+    getPlaylistById,
+    getPlaylistByLink,
+    getPlaylistSongs,
+    getPlaylistSuggestions,
+} from '../services/playlist.service';
+import { idParam, linkQuery, paginatedProviderQuery, providerQuery } from '../validators/common.validators';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
@@ -36,9 +41,9 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
         {
             schema: {
                 params: idParam,
-                querystring: optionalPaginationQuery.extend(providerQuery.shape),
+                querystring: paginatedProviderQuery,
                 tags: ['playlists'],
-                summary: 'Retrieve playlist songs (returns all songs when limit is omitted)',
+                summary: 'Retrieve playlist songs',
             },
         },
         async (req) =>
@@ -48,6 +53,23 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
                 offset: req.query.offset,
                 opts: { provider: req.query.provider },
             })
+    );
+    // GET /api/playlists/:id/suggestions?limit=10&offset=0&provider=saavn
+    api.get(
+        '/playlists/:id/suggestions',
+        {
+            schema: {
+                params: idParam,
+                querystring: paginatedProviderQuery,
+                tags: ['playlists'],
+                summary: 'Retrieve playlist suggestions',
+            },
+        },
+        async (req) => {
+            const { id } = req.params;
+            const { limit, offset, provider } = req.query;
+            return getPlaylistSuggestions({ id, limit, offset, opts: { provider } });
+        }
     );
 };
 

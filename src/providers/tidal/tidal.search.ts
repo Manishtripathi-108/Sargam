@@ -37,7 +37,16 @@ export async function all({ query, limit, offset }: SearchParams): Promise<Globa
         },
     });
 
-    const data = assertData(res.data, '[Tidal] Search failed');
+    const data = assertData(
+        res.data,
+        '[Tidal] No results found',
+        (d) =>
+            !d.topHit &&
+            !d.tracks?.items?.length &&
+            !d.albums?.items?.length &&
+            !d.artists?.items?.length &&
+            !d.playlists?.items?.length
+    );
     return mapGlobalSearch(data);
 }
 
@@ -52,7 +61,7 @@ export async function songs({ query, limit, offset }: SearchParams): Promise<Sea
         },
     });
 
-    const data = assertData(res.data, '[Tidal] Search failed');
+    const data = assertData(res.data, '[Tidal] No songs found', (d) => !Array.isArray(d.items) || d.items.length === 0);
     return mapSearchSong(data, safeLimit);
 }
 
@@ -67,7 +76,11 @@ export async function albums({ query, limit, offset }: SearchParams): Promise<Se
         },
     });
 
-    const data = assertData(res.data, '[Tidal] Search failed');
+    const data = assertData(
+        res.data,
+        '[Tidal] No albums found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
     return mapSearchAlbum(data, safeLimit);
 }
 
@@ -82,7 +95,11 @@ export async function artists({ query, limit, offset }: SearchParams): Promise<S
         },
     });
 
-    const data = assertData(res.data, '[Tidal] Search failed');
+    const data = assertData(
+        res.data,
+        '[Tidal] No artists found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
     return mapSearchArtist(data, safeLimit);
 }
 
@@ -97,7 +114,11 @@ export async function playlists({ query, limit, offset }: SearchParams): Promise
         },
     });
 
-    const data = assertData(res.data, '[Tidal] Search failed');
+    const data = assertData(
+        res.data,
+        '[Tidal] No playlists found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
     return mapSearchPlaylist(data, safeLimit);
 }
 

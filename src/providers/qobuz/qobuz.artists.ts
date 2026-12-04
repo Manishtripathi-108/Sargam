@@ -1,4 +1,11 @@
-import type { QobuzArtist, QobuzArtistPage, QobuzReleaseItem, QobuzTopTrack } from '../../types/qobuz';
+import type {
+    QobuzArtist,
+    QobuzArtistPage,
+    QobuzPaginatedList,
+    QobuzReleaseItem,
+    QobuzSimilarArtist,
+    QobuzTopTrack,
+} from '../../types/qobuz';
 import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
@@ -35,8 +42,7 @@ export async function getTopTracks({
     const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
 
     const artistPage = await getPage(id);
-
-    const topTracks = artistPage.top_tracks ?? [];
+    const topTracks = assertData(artistPage.top_tracks, '[Qobuz] Top tracks not found');
     const total = topTracks.length;
 
     // Apply pagination to top tracks
@@ -67,16 +73,17 @@ export async function getAlbums({
     // Flatten all releases or filter by type
     let allReleases: QobuzReleaseItem[] = [];
 
-    for (const release of artistPage.releases) {
+    for (const release of artistPage.releases ?? []) {
         if (!releaseType || release.type === releaseType) {
             allReleases = allReleases.concat(release.items);
         }
     }
 
-    const total = allReleases.length;
+    const validReleases = assertData(allReleases, '[Qobuz] Artist albums not found');
+    const total = validReleases.length;
 
     // Apply pagination
-    const paginatedReleases = allReleases.slice(safeOffset, safeOffset + safeLimit);
+    const paginatedReleases = validReleases.slice(safeOffset, safeOffset + safeLimit);
 
     return createPaginatedResponse({
         items: paginatedReleases,
@@ -86,8 +93,67 @@ export async function getAlbums({
     });
 }
 
-export async function getSimilar(
-    _params: PaginationInput
-): Promise<ReturnType<typeof createPaginatedResponse<QobuzArtist>>> {
-    throw new AppError('[Qobuz] Similar artists are not supported by this provider', 501);
+export async function getSimilar({
+    id,
+    limit = 10,
+    offset = 0,
+}: PaginationInput): Promise<ReturnType<typeof createPaginatedResponse<QobuzSimilarArtist | QobuzArtist>>> {
+    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+
+    try {
+        const artistPage = await getPage(id);
+        const pageItems = artistPage.similar_artists?.items ?? [];
+        if (pageItems.length > 0) {
+            const paginated = pageItems.slice(safeOffset, safeOffset + safeLimit);
+            return createPaginatedResponse({
+                items: paginated,
+                total: pageItems.length,
+                offset: safeOffset,
+                limit: safeLimit,
+                hasNext: artistPage.similar_artists?.has_more || safeOffset + paginated.length < pageItems.length,
+            });
+        }
+    } catch {
+        // Fall through to dedicated similar-artists endpoint
+    }
+
+    const res = await qobuzClient.get<{ artists: QobuzPaginatedList<QobuzArtist> }>(QOBUZ_ROUTES.ARTIST_EXTRA.SIMILAR, {
+        params: {
+            artist_id: id,
+            limit: safeLimit,
+            offset: safeOffset,
+        },
+    });
+
+    const data = assertData(
+        res.data,
+        '[Qobuz] Similar artists not found',
+        (d) => !Array.isArray(d.artists?.items) || d.artists.items.length === 0
+    );
+    const items = data.artists.items;
+    return createPaginatedResponse({
+        items,
+        total: data.artists.total ?? items.length,
+        offset: safeOffset,
+        limit: safeLimit,
+    });
+}
+
+export async function getPlaylists({ id, limit = 10, offset = 0 }: PaginationInput) {
+    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+    const artistPage = await getPage(id);
+    const items = assertData(artistPage.playlists?.items, '[Qobuz] Artist playlists not found');
+    const paginated = items.slice(safeOffset, safeOffset + safeLimit);
+
+    return createPaginatedResponse({
+        items: paginated,
+        total: items.length,
+        offset: safeOffset,
+        limit: safeLimit,
+        hasNext: Boolean(artistPage.playlists?.has_more) || safeOffset + paginated.length < items.length,
+    });
+}
+
+export async function getRadio(_params: PaginationInput): Promise<never> {
+    throw new AppError('[Qobuz] Artist radio is not supported by this provider', 501);
 }

@@ -2,6 +2,8 @@ import {
     getArtistAlbums,
     getArtistById,
     getArtistByLink,
+    getArtistPlaylists,
+    getArtistRadio,
     getArtistSongs,
     getSimilarArtists,
 } from '../services/artist.service';
@@ -85,6 +87,44 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
         },
         async (req) =>
             getSimilarArtists({
+                id: req.params.id,
+                limit: req.query.limit,
+                offset: req.query.offset,
+                opts: { provider: req.query.provider },
+            })
+    );
+
+    api.get(
+        '/artists/:id/playlists',
+        {
+            schema: {
+                params: idParam,
+                querystring: paginatedProviderQuery,
+                tags: ['artists'],
+                summary: 'Retrieve artist playlists',
+            },
+        },
+        async (req) =>
+            getArtistPlaylists({
+                id: req.params.id,
+                limit: req.query.limit,
+                offset: req.query.offset,
+                opts: { provider: req.query.provider },
+            })
+    );
+
+    api.get(
+        '/artists/:id/radio',
+        {
+            schema: {
+                params: idParam,
+                querystring: paginatedProviderQuery,
+                tags: ['artists'],
+                summary: 'Retrieve artist radio songs',
+            },
+        },
+        async (req) =>
+            getArtistRadio({
                 id: req.params.id,
                 limit: req.query.limit,
                 offset: req.query.offset,

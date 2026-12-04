@@ -1,7 +1,8 @@
 import type { Album } from '../../types/core/album.model';
 import type { Artist, ArtistBase } from '../../types/core/artist.model';
+import type { BrowseCategory } from '../../types/core/browse.model';
 import type { ImageAsset } from '../../types/core/image.model';
-import type { Playlist } from '../../types/core/playlist.model';
+import type { Playlist, PlaylistBase } from '../../types/core/playlist.model';
 import type {
     GlobalSearchResult,
     SearchAlbum,
@@ -10,6 +11,7 @@ import type {
     SearchSong,
 } from '../../types/core/search.model';
 import type { AudioMode, QualityTag, Song, SongBase } from '../../types/core/song.model';
+import type { TidalGenreOrMood } from '../../types/tidal/browse.response';
 import type {
     TidalAlbum,
     TidalArtist,
@@ -77,10 +79,7 @@ export const normalizeQualityTags = (tags?: string[], audioQuality?: TidalAudioQ
     return Array.from(set);
 };
 
-export const normalizeAudioModes = (
-    tags?: string[],
-    audioModes?: TidalAudioMode[] | string[]
-): AudioMode[] => {
+export const normalizeAudioModes = (tags?: string[], audioModes?: TidalAudioMode[] | string[]): AudioMode[] => {
     const set = new Set<AudioMode>();
 
     if (tags?.includes('DOLBY_ATMOS') || audioModes?.includes('DOLBY_ATMOS')) {
@@ -267,7 +266,7 @@ export const mapAlbum = (a: TidalAlbum): Album => ({
 /*                              PLAYLIST MAPPERS                              */
 /* -------------------------------------------------------------------------- */
 
-export const mapPlaylist = (p: TidalPlaylist): Playlist => ({
+export const mapPlaylistBase = (p: TidalPlaylist): PlaylistBase => ({
     id: p.uuid,
     name: p.title,
     description: p.description ?? null,
@@ -282,7 +281,19 @@ export const mapPlaylist = (p: TidalPlaylist): Playlist => ({
     creator: p.creator ? { id: String(p.creator.id ?? ''), name: p.creator.name } : null,
     last_updated: p.lastUpdated ?? null,
     created_at: p.created ?? null,
+});
+
+export const mapPlaylist = (p: TidalPlaylist): Playlist => ({
+    ...mapPlaylistBase(p),
     songs: p.tracks?.map(mapSong) ?? null,
+});
+
+export const mapBrowseCategory = (item: TidalGenreOrMood, categoryType: 'genre' | 'mood'): BrowseCategory => ({
+    id: item.path,
+    name: item.name,
+    type: categoryType,
+    slug: item.path,
+    image: imgFromTidal(item.image),
 });
 
 /* -------------------------------------------------------------------------- */

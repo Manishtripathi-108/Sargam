@@ -1,0 +1,28 @@
+info:
+    name: Top Albums By Year
+    type: http
+    seq: 6
+
+http:
+    method: GET
+    url: '{{baseUrl}}/api/browse/albums/year/2024?language=hindi&limit=10&offset=0&provider={{provider}}'
+    params:
+        - name: language
+          value: hindi
+          type: query
+        - name: limit
+          value: '10'
+          type: query
+        - name: offset
+          value: '0'
+          type: query
+        - name: provider
+          value: '{{provider}}'
+          type: query
+
+settings:
+    encodeUrl: true
+    timeout: 0
+    followRedirects: true
+    maxRedirects: 5
+    forwardAuthorizationHeader: true

@@ -2,12 +2,12 @@ import type { Album } from '../../types/core/album.model';
 import type { Paginated } from '../../types/core/pagination.model';
 import type { Song } from '../../types/core/song.model';
 import type { TidalAlbum, TidalPaginatedResponse, TidalTrack } from '../../types/tidal';
-import { AppError, assertData } from '../../utils/error.utils';
+import { assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
 import { tidalClient } from './tidal.client';
-import { mapAlbum, mapSong } from './tidal.mapper';
+import { mapAlbum, mapAlbumBase, mapSong } from './tidal.mapper';
 import TIDAL_ROUTES from './tidal.routes';
 
 const BATCH_SIZE = 100;
@@ -82,19 +82,6 @@ export async function getSongs({
     limit?: number;
     offset?: number;
 }): Promise<Paginated<Song>> {
-    // When limit is omitted, fetch all tracks without truncation
-    if (limit === undefined) {
-        const allTracks = await getAllTracks(id);
-        const mapped = allTracks.map(mapSong);
-        return createPaginatedResponse({
-            items: mapped,
-            total: allTracks.length,
-            offset: 0,
-            limit: allTracks.length,
-            hasNext: false,
-        });
-    }
-
     const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
 
     const res = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
@@ -107,7 +94,11 @@ export async function getSongs({
         }
     );
 
-    const data = assertData(res.data, '[Tidal] Album tracks not found');
+    const data = assertData(
+        res.data,
+        '[Tidal] Album tracks not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
 
     return createPaginatedResponse({
         items: data.items.map(mapSong),
@@ -118,8 +109,37 @@ export async function getSongs({
     });
 }
 
-export async function getSuggestions(_params: PaginationInput): Promise<Paginated<Album>> {
-    throw new AppError('[Tidal] Album suggestions are not supported by this provider', 501);
+export async function getSuggestions({
+    id,
+    limit = 10,
+    offset = 0,
+}: PaginationInput): Promise<Paginated<Omit<Album, 'songs'>>> {
+    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+
+    const res = await tidalClient.get<TidalPaginatedResponse<TidalAlbum>>(
+        TIDAL_ROUTES.ALBUM_EXTRA.SIMILAR.replace('{id}', id),
+        {
+            params: {
+                limit: safeLimit,
+                offset: safeOffset,
+            },
+        }
+    );
+
+    const data = assertData(
+        res.data,
+        '[Tidal] Similar albums not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
+    const items = data.items.map(mapAlbumBase);
+
+    return createPaginatedResponse({
+        items,
+        total: data.totalNumberOfItems,
+        offset: safeOffset,
+        limit: safeLimit,
+        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+    });
 }
 
 export async function getByUpc(upc: string): Promise<Album | null> {
@@ -131,7 +151,11 @@ export async function getByUpc(upc: string): Promise<Album | null> {
         },
     });
 
-    const data = assertData(res.data, '[Tidal] Search failed');
+    const data = assertData(
+        res.data,
+        '[Tidal] Album not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
     const exactMatch = data.items.find((album) => album.upc === upc);
 
     if (exactMatch) {

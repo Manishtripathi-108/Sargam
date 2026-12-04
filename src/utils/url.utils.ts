@@ -80,7 +80,7 @@ const SAAVN_PATTERNS: MusicPatterns = {
     album: /^\/(?:[a-z]{2}\/)?(?:s\/)?album\/[^/]+\/([^/?#]+)/i,
     artist: /^\/(?:[a-z]{2}\/)?(?:s\/)?artist\/[^/]+\/([^/?#]+)/i,
     playlist: /^\/(?:[a-z]{2}\/)?(?:s\/)?(?:featured|playlist)\/(?:[^/]+\/)?([^/?#]+)/i,
-    label: null,
+    label: /^\/(?:[a-z]{2}\/)?(?:s\/)?label\/[^/]+\/([^/?#]+)/i,
 };
 
 const GAANA_PATTERNS: MusicPatterns = {

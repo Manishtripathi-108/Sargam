@@ -3,14 +3,13 @@ import type { Artist } from '../../types/core/artist.model';
 import type { Paginated } from '../../types/core/pagination.model';
 import type { Song } from '../../types/core/song.model';
 import type { TidalArtist, TidalPaginatedResponse, TidalSearchAlbum, TidalTrack } from '../../types/tidal';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { tidalClient } from './tidal.client';
 import { mapAlbumBase, mapArtist, mapSong } from './tidal.mapper';
 import TIDAL_ROUTES from './tidal.routes';
-
-const BATCH_SIZE = 100;
 
 export async function getById(id: string): Promise<Artist> {
     const res = await tidalClient.get<TidalArtist>(`${TIDAL_ROUTES.ARTIST.DETAILS}/${id}`);
@@ -39,45 +38,6 @@ export async function getTopTracks({
     limit?: number;
     offset?: number;
 }): Promise<Paginated<Song>> {
-    // When limit is omitted, fetch all available artist tracks without truncation
-    if (limit === undefined) {
-        let currentOffset = 0;
-        const allTracks: TidalTrack[] = [];
-
-        while (true) {
-            const res = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
-                TIDAL_ROUTES.ARTIST.TOP_TRACKS.replace('{id}', id),
-                {
-                    params: {
-                        limit: BATCH_SIZE,
-                        offset: currentOffset,
-                    },
-                }
-            );
-
-            const data = res.data;
-            if (!data?.items || data.items.length === 0) {
-                break;
-            }
-
-            allTracks.push(...data.items);
-            currentOffset += data.items.length;
-
-            if (currentOffset >= data.totalNumberOfItems) {
-                break;
-            }
-        }
-
-        const mapped = allTracks.map(mapSong);
-        return createPaginatedResponse({
-            items: mapped,
-            total: allTracks.length,
-            offset: 0,
-            limit: allTracks.length,
-            hasNext: false,
-        });
-    }
-
     const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
 
     const res = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
@@ -90,7 +50,11 @@ export async function getTopTracks({
         }
     );
 
-    const data = assertData(res.data, '[Tidal] Top tracks not found');
+    const data = assertData(
+        res.data,
+        '[Tidal] Top tracks not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
 
     return createPaginatedResponse({
         items: data.items.map(mapSong),
@@ -124,7 +88,11 @@ export async function getAlbums({
         }
     );
 
-    const data = assertData(res.data, '[Tidal] Albums not found');
+    const data = assertData(
+        res.data,
+        '[Tidal] Albums not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
 
     return createPaginatedResponse({
         items: data.items.map(mapAlbumBase),
@@ -156,7 +124,11 @@ export async function getSimilar({
         }
     );
 
-    const data = assertData(res.data, '[Tidal] Similar artists not found');
+    const data = assertData(
+        res.data,
+        '[Tidal] Similar artists not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
 
     return createPaginatedResponse({
         items: data.items.map(mapArtist),
@@ -165,4 +137,35 @@ export async function getSimilar({
         limit: safeLimit,
         hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
     });
+}
+
+export async function getRadio({ id, limit = 10, offset = 0 }: PaginationInput): Promise<Paginated<Song>> {
+    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+
+    const res = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
+        TIDAL_ROUTES.ARTIST_EXTRA.RADIO.replace('{id}', id),
+        {
+            params: {
+                limit: safeLimit,
+                offset: safeOffset,
+            },
+        }
+    );
+
+    const data = assertData(
+        res.data,
+        '[Tidal] Artist radio not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
+    return createPaginatedResponse({
+        items: data.items.map(mapSong),
+        total: data.totalNumberOfItems,
+        offset: safeOffset,
+        limit: safeLimit,
+        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+    });
+}
+
+export async function getPlaylists(_params: PaginationInput): Promise<never> {
+    throw new AppError('[Tidal] Artist playlists are not supported by this provider', 501);
 }

@@ -1,14 +1,14 @@
 info:
     name: Get Album by Link
     type: http
-    seq: 2
+    seq: 1
 
 http:
     method: GET
-    url: '{{baseUrl}}/api/albums/resolve?link=https://www.jiosaavn.com/album/aashiqui-2/Le4GZ7BC1qc_&provider={{provider}}'
+    url: '{{baseUrl}}/api/albums/resolve?link=https://www.jiosaavn.com/album/bhediya/wSM2AOubajk_&provider={{provider}}'
     params:
         - name: link
-          value: https://www.jiosaavn.com/album/aashiqui-2/Le4GZ7BC1qc_
+          value: https://www.jiosaavn.com/album/bhediya/wSM2AOubajk_
           type: query
         - name: provider
           value: '{{provider}}'

@@ -31,3 +31,12 @@ export const getArtistAlbums = (params: ArtistContentInput & { opts: ServiceOpti
 
 export const getSimilarArtists = (params: PaginationInput & { opts: ServiceOptions }) =>
     executeProvider(() => resolveProvider(params.opts).artists.getSimilar(params), 'Failed to fetch similar artists');
+
+export const getArtistPlaylists = (params: PaginationInput & { opts: ServiceOptions }) =>
+    executeProvider(
+        () => resolveProvider(params.opts).artists.getPlaylists(params),
+        'Failed to fetch artist playlists'
+    );
+
+export const getArtistRadio = (params: PaginationInput & { opts: ServiceOptions }) =>
+    executeProvider(() => resolveProvider(params.opts).artists.getRadio(params), 'Failed to fetch artist radio');

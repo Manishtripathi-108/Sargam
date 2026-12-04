@@ -1,7 +1,8 @@
 import type { QobuzPlaylist } from '../../types/qobuz';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { qobuzClient } from './qobuz.client';
 import QOBUZ_ROUTES from './qobuz.routes';
 
@@ -24,25 +25,24 @@ export async function getSongs({ id, limit, offset }: { id: string; limit?: numb
 
     // Qobuz returns tracks in the playlist response
     const playlist = await getById(id);
-
-    if (!playlist.tracks) {
-        return createPaginatedResponse({
-            items: [],
-            total: 0,
-            offset: safeOffset,
-            limit: safeLimit,
-            hasNext: false,
-        });
-    }
+    const trackData = assertData(
+        playlist.tracks,
+        '[Qobuz] Playlist tracks not found',
+        (t) => !Array.isArray(t.items) || t.items.length === 0
+    );
 
     // Apply pagination to tracks
-    const paginatedTracks = playlist.tracks.items.slice(safeOffset, safeOffset + safeLimit);
+    const paginatedTracks = trackData.items.slice(safeOffset, safeOffset + safeLimit);
 
     return createPaginatedResponse({
         items: paginatedTracks,
-        total: playlist.tracks.total,
+        total: trackData.total,
         offset: safeOffset,
         limit: safeLimit,
-        hasNext: safeOffset + paginatedTracks.length < playlist.tracks.total,
+        hasNext: safeOffset + paginatedTracks.length < trackData.total,
     });
+}
+
+export async function getSuggestions(_params: PaginationInput): Promise<never> {
+    throw new AppError('[Qobuz] Playlist suggestions are not supported by this provider', 501);
 }

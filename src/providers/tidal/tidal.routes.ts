@@ -46,6 +46,25 @@ const TIDAL_ROUTES = {
             ORIGIN: 'origin',
         },
     },
+    ALBUM_EXTRA: {
+        SIMILAR: '/albums/{id}/similar',
+    },
+    TRACK_EXTRA: {
+        RADIO: '/tracks/{id}/radio',
+        MIX: '/tracks/{id}/mix',
+    },
+    ARTIST_EXTRA: {
+        RADIO: '/artists/{id}/radio',
+    },
+    BROWSE: {
+        EXPLORE: '/pages/explore',
+        GENRES: '/genres',
+        MOODS: '/moods',
+        FEATURED_RECOMMENDED_ALBUMS: '/featured/recommended/albums',
+        FEATURED_NEW_ALBUMS: '/featured/new/albums',
+        FEATURED_TOP_TRACKS: '/featured/top/tracks',
+        FEATURED_RECOMMENDED_PLAYLISTS: '/featured/recommended/playlists',
+    },
 } as const;
 
 export default TIDAL_ROUTES;

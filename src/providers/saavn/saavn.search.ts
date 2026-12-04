@@ -24,7 +24,18 @@ export async function all(p: SearchParams): Promise<GlobalSearchResult> {
         params: { query: p.query, __call: SAAVN_ROUTES.SEARCH.ALL },
     });
 
-    return mapGlobalSearch(assertData(res.data, '[Saavn] No results found'));
+    return mapGlobalSearch(
+        assertData(
+            res.data,
+            '[Saavn] No results found',
+            (d) =>
+                !d.topquery?.data?.length &&
+                !d.songs?.data?.length &&
+                !d.albums?.data?.length &&
+                !d.artists?.data?.length &&
+                !d.playlists?.data?.length
+        )
+    );
 }
 
 export async function songs(p: SearchParams): Promise<SearchSong> {

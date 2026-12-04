@@ -1,11 +1,5 @@
 import { getAlbumById, getAlbumByLink, getAlbumSongs, getAlbumSuggestions } from '../services/album.service';
-import {
-    idParam,
-    linkQuery,
-    optionalPaginationQuery,
-    paginatedProviderQuery,
-    providerQuery,
-} from '../validators/common.validators';
+import { idParam, linkQuery, paginatedProviderQuery, providerQuery } from '../validators/common.validators';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
@@ -42,9 +36,9 @@ const albumsRoutes: FastifyPluginAsync = async (app) => {
         {
             schema: {
                 params: idParam,
-                querystring: optionalPaginationQuery.extend(providerQuery.shape),
+                querystring: paginatedProviderQuery,
                 tags: ['albums'],
-                summary: 'Retrieve album songs (returns all songs when limit is omitted)',
+                summary: 'Retrieve album songs',
             },
         },
         async (req) =>

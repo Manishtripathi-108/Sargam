@@ -47,6 +47,12 @@ const GAANA_ROUTES = {
 
     BROWSE: {
         NEW_RELEASES: 'miscNewRelease',
+        ALBUMS: 'albumList',
+        GENRES: 'genreList',
+        RADIO: '/home/radio',
+    },
+    ALBUM_EXTRA: {
+        SIMILAR: 'albumSimilar',
     },
 } as const;
 

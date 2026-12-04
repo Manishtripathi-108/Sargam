@@ -34,7 +34,17 @@ export const searchTypeEnum = z.enum(['song', 'album', 'artist', 'playlist', 'al
 /**
  * Supported link entity type enum for resolver
  */
-export const resolveEntityEnum = z.enum(['song', 'album', 'artist', 'playlist']);
+export const resolveEntityEnum = z.enum(['song', 'album', 'artist', 'playlist', 'label']);
+
+/**
+ * Browse trending entity filter enum
+ */
+export const browseEntityEnum = z.enum(['song', 'album', 'playlist']);
+
+/**
+ * Song related relation mode enum
+ */
+export const songRelatedByEnum = z.enum(['artist', 'actor']);
 
 /**
  * Sort order enum
@@ -67,14 +77,6 @@ export const paginationQuery = z.object({
 });
 
 /**
- * Optional pagination query parameters (when limit is omitted, services return all items)
- */
-export const optionalPaginationQuery = z.object({
-    limit: positiveInt(1, 100).optional(),
-    offset: positiveInt(0).default(0),
-});
-
-/**
  * Sorting query parameters
  */
 export const sortingQuery = z.object({
@@ -86,7 +88,7 @@ export const sortingQuery = z.object({
  * Combined list query (pagination + sorting + provider)
  */
 export const listQuery = z.object({
-    ...optionalPaginationQuery.shape,
+    ...paginationQuery.shape,
     ...sortingQuery.shape,
     ...providerQuery.shape,
 });
@@ -175,6 +177,46 @@ export const suggestionsQuery = z.object({
  */
 export const streamQuery = z.object({
     quality: streamQualityEnum.optional(),
+    ...providerQuery.shape,
+});
+
+export const songRelatedQuery = z.object({
+    by: songRelatedByEnum.default('artist'),
+    limit: positiveInt(1, 100).default(10),
+    offset: positiveInt(0).default(0),
+    ...providerQuery.shape,
+});
+
+export const browsePaginatedQuery = z.object({
+    language: z.string().trim().min(1).optional(),
+    limit: positiveInt(1, 100).default(20),
+    offset: positiveInt(0).default(0),
+    ...providerQuery.shape,
+});
+
+export const browseTrendingQuery = z.object({
+    type: browseEntityEnum.default('song'),
+    language: z.string().trim().min(1).optional(),
+    limit: positiveInt(1, 100).default(20),
+    offset: positiveInt(0).default(0),
+    ...providerQuery.shape,
+});
+
+export const yearParam = z.object({
+    year: positiveInt(1900, 2100),
+});
+
+export const albumsByYearQuery = z.object({
+    year: positiveInt(1900, 2100).optional(),
+    language: z.string().trim().min(1).default('hindi'),
+    limit: positiveInt(1, 100).default(20),
+    offset: positiveInt(0).default(0),
+    ...providerQuery.shape,
+});
+
+export const stationSongsQuery = z.object({
+    language: z.string().trim().min(1).default('hindi'),
+    limit: positiveInt(1, 100).default(10),
     ...providerQuery.shape,
 });
 

@@ -1,4 +1,4 @@
-import { resolveProvider, type ServiceOptions } from '../providers';
+import { resolveProvider, type PaginationInput, type ServiceOptions } from '../providers';
 import type { SongStreamResponse, SongStreamsResponse, StreamQuality } from '../types/core/song.model';
 import { executeProvider } from '../utils/error.utils';
 
@@ -13,6 +13,9 @@ export const getSongByLink = (link: string, opts: ServiceOptions) =>
 
 export const getSongSuggestions = (id: string, limit = 10, opts: ServiceOptions) =>
     executeProvider(() => resolveProvider(opts).songs.getSuggestions(id, limit), 'Failed to fetch suggestions');
+
+export const getRelatedSongs = (params: PaginationInput & { by?: 'artist' | 'actor'; opts: ServiceOptions }) =>
+    executeProvider(() => resolveProvider(params.opts).songs.getRelated(params), 'Failed to fetch related songs');
 
 export const getSongStream = async (
     id: string,

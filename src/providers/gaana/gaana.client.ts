@@ -13,3 +13,16 @@ export const gaanaClient = createHttpClient({
         country: 'IN',
     },
 });
+
+export const gaanaV2Client = createHttpClient({
+    baseURL: GAANA_ROUTES.BASE_V2,
+    headers: {
+        Origin: 'https://gaana.com',
+        Referer: 'https://gaana.com/',
+        appVersion: 'V6',
+        devicetype: 'GaanaWebsiteApp',
+    },
+    params: {
+        country: 'IN',
+    },
+});

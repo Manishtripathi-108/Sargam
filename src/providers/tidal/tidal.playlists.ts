@@ -2,9 +2,10 @@ import type { Paginated } from '../../types/core/pagination.model';
 import type { Playlist } from '../../types/core/playlist.model';
 import type { Song } from '../../types/core/song.model';
 import type { TidalPaginatedResponse, TidalPlaylist, TidalPlaylistItem, TidalTrack } from '../../types/tidal';
-import { assertData } from '../../utils/error.utils';
+import { AppError, assertData } from '../../utils/error.utils';
 import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { tidalClient } from './tidal.client';
 import { mapPlaylist, mapSong } from './tidal.mapper';
 import TIDAL_ROUTES from './tidal.routes';
@@ -74,19 +75,6 @@ export async function getSongs({
     limit?: number;
     offset?: number;
 }): Promise<Paginated<Song>> {
-    // When limit is omitted, fetch all tracks without truncation
-    if (limit === undefined) {
-        const allTracks = await getAllTracks(id);
-        const mapped = allTracks.map(mapSong);
-        return createPaginatedResponse({
-            items: mapped,
-            total: allTracks.length,
-            offset: 0,
-            limit: allTracks.length,
-            hasNext: false,
-        });
-    }
-
     const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
 
     const res = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
@@ -99,7 +87,11 @@ export async function getSongs({
         }
     );
 
-    const data = assertData(res.data, '[Tidal] Playlist tracks not found');
+    const data = assertData(
+        res.data,
+        '[Tidal] Playlist tracks not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
 
     return createPaginatedResponse({
         items: data.items.map(mapSong),
@@ -131,7 +123,11 @@ export async function getItems({
         }
     );
 
-    const data = assertData(res.data, '[Tidal] Playlist items not found');
+    const data = assertData(
+        res.data,
+        '[Tidal] Playlist items not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
 
     return createPaginatedResponse({
         items: data.items,
@@ -140,4 +136,8 @@ export async function getItems({
         limit: safeLimit,
         hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
     });
+}
+
+export async function getSuggestions(_params: PaginationInput): Promise<never> {
+    throw new AppError('[Tidal] Playlist suggestions are not supported by this provider', 501);
 }

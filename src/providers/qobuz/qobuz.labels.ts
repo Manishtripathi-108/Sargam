@@ -21,14 +21,14 @@ export async function getAlbums(
     const res = await qobuzClient.get<QobuzLabelAlbumsResponse>(QOBUZ_ROUTES.LABEL.ALBUMS, {
         params: { label_id: labelId, limit, offset, sort },
     });
-    return assertData(res.data, '[Qobuz] Failed to get label albums');
+    return assertData(res.data, '[Qobuz] Label albums not found', (d) => !d.albums?.items?.length);
 }
 
 export async function search(query: string, limit = 25, offset = 0): Promise<QobuzLabelSearchResponse> {
     const res = await qobuzClient.get<QobuzLabelSearchResponse>(QOBUZ_ROUTES.LABEL.SEARCH, {
         params: { query, limit, offset },
     });
-    return assertData(res.data, '[Qobuz] Label search failed');
+    return assertData(res.data, '[Qobuz] Labels not found', (d) => !d.labels?.items?.length);
 }
 
 export async function getAllAlbums(labelId: string, maxAlbums = 500): Promise<QobuzAlbum[]> {

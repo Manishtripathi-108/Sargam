@@ -1,7 +1,10 @@
+import type { Paginated } from '../../types/core/pagination.model';
 import type { Song, SongLyrics, StreamItem, StreamQuality } from '../../types/core/song.model';
 import type { TidalPaginatedResponse, TidalTrack } from '../../types/tidal';
 import { AppError, assertData } from '../../utils/error.utils';
+import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { tidalClient } from './tidal.client';
 import { mapSong } from './tidal.mapper';
 import TIDAL_ROUTES from './tidal.routes';
@@ -26,13 +29,38 @@ export async function getByLink(link: string): Promise<Song> {
 
 export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
     try {
+        const radioRes = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
+            TIDAL_ROUTES.TRACK_EXTRA.RADIO.replace('{id}', id),
+            {
+                params: { limit },
+            }
+        );
+
+        if (radioRes.data?.items?.length) {
+            return radioRes.data.items
+                .filter((t) => t && t.id !== Number(id))
+                .slice(0, limit)
+                .map(mapSong);
+        }
+    } catch {
+        // Fall through to track mix or artist top tracks
+    }
+
+    try {
         const res = await tidalClient.get<TidalTrack>(`${TIDAL_ROUTES.TRACK.DETAILS}/${id}`);
         const track = res.data;
-        const mixId = track?.mixes?.TRACK_MIX;
+        let mixId = track?.mixes?.TRACK_MIX;
+
+        if (!mixId) {
+            const mixRef = await tidalClient
+                .get<{ id?: string }>(TIDAL_ROUTES.TRACK_EXTRA.MIX.replace('{id}', id))
+                .catch(() => null);
+            mixId = mixRef?.data?.id;
+        }
 
         if (mixId) {
             const mixRes = await tidalClient.get<{ items: Array<{ item: TidalTrack }> }>(
-                TIDAL_ROUTES.TRACK.MIXES.replace('{id}', String(track.artist.id)),
+                TIDAL_ROUTES.TRACK.MIXES.replace('{id}', mixId),
                 {
                     params: { limit },
                 }
@@ -46,7 +74,7 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
             }
         }
 
-        // Fallback: artist top tracks if track mix is not available
+        // Fallback: artist top tracks if track radio/mix are unavailable
         if (track?.artist?.id) {
             const topRes = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
                 TIDAL_ROUTES.ARTIST.TOP_TRACKS.replace('{id}', String(track.artist.id)),
@@ -62,6 +90,53 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
     }
 
     return [];
+}
+
+export async function getRelated({
+    id,
+    by = 'artist',
+    limit = 10,
+    offset = 0,
+}: PaginationInput & { by?: 'artist' | 'actor' }): Promise<Paginated<Song>> {
+    if (by === 'actor') {
+        throw new AppError('[Tidal] Actor-based related songs are not supported by this provider', 501);
+    }
+
+    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+    const res = await tidalClient.get<TidalTrack>(`${TIDAL_ROUTES.TRACK.DETAILS}/${id}`);
+    const track = assertData(res.data, '[Tidal] Track not found');
+
+    if (!track.artist?.id) {
+        return createPaginatedResponse({ items: [], total: 0, offset: safeOffset, limit: safeLimit });
+    }
+
+    const topRes = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
+        TIDAL_ROUTES.ARTIST.TOP_TRACKS.replace('{id}', String(track.artist.id)),
+        {
+            params: {
+                limit: safeLimit,
+                offset: safeOffset,
+            },
+        }
+    );
+
+    const data = assertData(
+        topRes.data,
+        '[Tidal] Related tracks not found',
+        (d) => !Array.isArray(d.items) || d.items.length === 0
+    );
+    const items = assertData(
+        data.items.filter((t) => t.id !== Number(id)).map(mapSong),
+        '[Tidal] Related tracks not found'
+    );
+
+    return createPaginatedResponse({
+        items,
+        total: data.totalNumberOfItems,
+        offset: safeOffset,
+        limit: safeLimit,
+        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+    });
 }
 
 export async function getByIsrc(isrc: string): Promise<Song[]> {

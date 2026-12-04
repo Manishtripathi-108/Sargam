@@ -21,9 +21,9 @@ export async function all(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Gaana] No results found', (): boolean => {
-        const groups = res.data?.gr;
-        return !Array.isArray(groups) || !groups[0]?.gd;
+    const data = assertData(res.data, '[Gaana] No results found', (d): boolean => {
+        const groups = d.gr;
+        return !Array.isArray(groups) || !Array.isArray(groups[0]?.gd) || groups[0].gd.length === 0;
     });
 
     return data.gr[0].gd.slice(0, limit);
@@ -41,9 +41,9 @@ export async function songs(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Gaana] No songs found', (): boolean => {
-        const groups = res.data?.gr;
-        return !Array.isArray(groups) || !groups[0]?.gd;
+    const data = assertData(res.data, '[Gaana] No songs found', (d): boolean => {
+        const groups = d.gr;
+        return !Array.isArray(groups) || !Array.isArray(groups[0]?.gd) || groups[0].gd.length === 0;
     });
 
     return data.gr[0].gd.slice(0, limit);
@@ -61,9 +61,9 @@ export async function albums(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Gaana] No albums found', (): boolean => {
-        const groups = res.data?.gr;
-        return !Array.isArray(groups) || !groups[0]?.gd;
+    const data = assertData(res.data, '[Gaana] No albums found', (d): boolean => {
+        const groups = d.gr;
+        return !Array.isArray(groups) || !Array.isArray(groups[0]?.gd) || groups[0].gd.length === 0;
     });
 
     return data.gr[0].gd.slice(0, limit);
@@ -81,9 +81,9 @@ export async function artists(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Gaana] No artists found', (): boolean => {
-        const groups = res.data?.gr;
-        return !Array.isArray(groups) || !groups[0]?.gd;
+    const data = assertData(res.data, '[Gaana] No artists found', (d): boolean => {
+        const groups = d.gr;
+        return !Array.isArray(groups) || !Array.isArray(groups[0]?.gd) || groups[0].gd.length === 0;
     });
 
     return data.gr[0].gd.slice(0, limit);
@@ -101,9 +101,9 @@ export async function playlists(p: SearchParams) {
         },
     });
 
-    const data = assertData(res.data, '[Gaana] No playlists found', (): boolean => {
-        const groups = res.data?.gr;
-        return !Array.isArray(groups) || !groups[0]?.gd;
+    const data = assertData(res.data, '[Gaana] No playlists found', (d): boolean => {
+        const groups = d.gr;
+        return !Array.isArray(groups) || !Array.isArray(groups[0]?.gd) || groups[0].gd.length === 0;
     });
 
     return data.gr[0].gd.slice(0, limit);

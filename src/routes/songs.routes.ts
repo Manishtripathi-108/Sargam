@@ -1,4 +1,5 @@
 import {
+    getRelatedSongs,
     getSongById,
     getSongByLink,
     getSongLyrics,
@@ -12,6 +13,7 @@ import {
     idParam,
     linkQuery,
     providerQuery,
+    songRelatedQuery,
     streamQuery,
     suggestionsQuery,
 } from '../validators/common.validators';
@@ -108,6 +110,23 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
             },
         },
         async (req) => getSongLyrics(req.params.id, { provider: req.query.provider })
+    );
+    // GET /api/songs/:id/related?by=artist|actor&limit=10&offset=0&provider=saavn
+    api.get(
+        '/songs/:id/related',
+        {
+            schema: {
+                params: idParam,
+                querystring: songRelatedQuery,
+                tags: ['songs'],
+                summary: 'Retrieve related songs by same artist or actor',
+            },
+        },
+        async (req) => {
+            const { id } = req.params;
+            const { by, limit, offset, provider } = req.query;
+            return getRelatedSongs({ id, by, limit, offset, opts: { provider } });
+        }
     );
 };
 

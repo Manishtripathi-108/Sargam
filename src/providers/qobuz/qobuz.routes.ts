@@ -84,6 +84,9 @@ const QOBUZ_ROUTES = {
         FLAC_24_96: '7',
         FLAC_24_192: '27',
     },
+    ARTIST_EXTRA: {
+        SIMILAR: '/artist/getSimilarArtists',
+    },
 } as const;
 
 export default QOBUZ_ROUTES;
