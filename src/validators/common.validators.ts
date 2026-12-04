@@ -5,16 +5,15 @@ import { z } from 'zod';
  */
 export const nonEmptyString = (msg = 'Required') => z.string(msg).trim().min(1, msg);
 
+const DEFAULT_PAGINATION_LIMIT = 10;
+const MAX_PAGINATION_LIMIT = 100;
+const DEFAULT_PAGINATION_OFFSET = 0;
+
 /**
  * Positive integer with configurable constraints
  */
-export const positiveInt = (min = 1, max?: number) => {
-    let schema = z.coerce.number().int().min(min);
-    if (max !== undefined) {
-        schema = schema.max(max);
-    }
-    return schema;
-};
+export const positiveInt = (min = 1, max: number = Number.MAX_SAFE_INTEGER) =>
+    z.coerce.number().int().min(min).max(max).refine(Number.isSafeInteger, 'Must be a safe integer');
 
 /**
  * Supported streaming provider enum
@@ -68,13 +67,32 @@ export const providerQuery = z.object({
     provider: providerEnum.default('saavn'),
 });
 
+const paginationFields = {
+    limit: positiveInt(1, MAX_PAGINATION_LIMIT).default(DEFAULT_PAGINATION_LIMIT),
+    offset: positiveInt(0).default(DEFAULT_PAGINATION_OFFSET),
+};
+
+const withPaginationPage = <T extends z.ZodRawShape>(extra: T) =>
+    z
+        .object({
+            ...extra,
+            ...paginationFields,
+        })
+        .transform((value) => {
+            const parsed = value as z.output<z.ZodObject<T>> & { limit: number; offset: number };
+            return {
+                ...parsed,
+                page: Math.floor(parsed.offset / parsed.limit) + 1,
+            };
+        });
+
 /**
- * Pagination query parameters
+ * Pagination query parameters (validated with derived 1-based page)
  */
-export const paginationQuery = z.object({
-    limit: positiveInt(1, 100).default(10),
-    offset: positiveInt(0).default(0),
-});
+export const paginationQuery = z.object(paginationFields).transform((value) => ({
+    ...value,
+    page: Math.floor(value.offset / value.limit) + 1,
+}));
 
 /**
  * Sorting query parameters
@@ -87,8 +105,7 @@ export const sortingQuery = z.object({
 /**
  * Combined list query (pagination + sorting + provider)
  */
-export const listQuery = z.object({
-    ...paginationQuery.shape,
+export const listQuery = withPaginationPage({
     ...sortingQuery.shape,
     ...providerQuery.shape,
 });
@@ -96,26 +113,25 @@ export const listQuery = z.object({
 /**
  * Paginated list query with provider
  */
-export const paginatedProviderQuery = z.object({
-    ...paginationQuery.shape,
+export const paginatedProviderQuery = withPaginationPage({
     ...providerQuery.shape,
 });
 
 /**
  * Search query base (includes pagination and provider)
  */
-export const searchQuery = z.object({
+export const searchQuery = withPaginationPage({
     q: nonEmptyString('Query required'),
-    limit: positiveInt(1, 100).default(10),
-    offset: positiveInt(0).default(0),
-    provider: providerEnum.default('saavn'),
+    ...providerQuery.shape,
 });
 
 /**
  * Global search query (includes type filter)
  */
-export const globalSearchQuery = searchQuery.extend({
+export const globalSearchQuery = withPaginationPage({
+    q: nonEmptyString('Query required'),
     type: searchTypeEnum.default('all'),
+    ...providerQuery.shape,
 });
 
 /**
@@ -168,7 +184,7 @@ export const batchIdsQuery = z.object({
  * Suggestions query (limit + provider)
  */
 export const suggestionsQuery = z.object({
-    limit: positiveInt(1, 100).default(10),
+    limit: paginationFields.limit,
     ...providerQuery.shape,
 });
 
@@ -180,25 +196,19 @@ export const streamQuery = z.object({
     ...providerQuery.shape,
 });
 
-export const songRelatedQuery = z.object({
+export const songRelatedQuery = withPaginationPage({
     by: songRelatedByEnum.default('artist'),
-    limit: positiveInt(1, 100).default(10),
-    offset: positiveInt(0).default(0),
     ...providerQuery.shape,
 });
 
-export const browsePaginatedQuery = z.object({
+export const browsePaginatedQuery = withPaginationPage({
     language: z.string().trim().min(1).optional(),
-    limit: positiveInt(1, 100).default(20),
-    offset: positiveInt(0).default(0),
     ...providerQuery.shape,
 });
 
-export const browseTrendingQuery = z.object({
+export const browseTrendingQuery = withPaginationPage({
     type: browseEntityEnum.default('song'),
     language: z.string().trim().min(1).optional(),
-    limit: positiveInt(1, 100).default(20),
-    offset: positiveInt(0).default(0),
     ...providerQuery.shape,
 });
 
@@ -206,17 +216,15 @@ export const yearParam = z.object({
     year: positiveInt(1900, 2100),
 });
 
-export const albumsByYearQuery = z.object({
+export const albumsByYearQuery = withPaginationPage({
     year: positiveInt(1900, 2100).optional(),
     language: z.string().trim().min(1).default('hindi'),
-    limit: positiveInt(1, 100).default(20),
-    offset: positiveInt(0).default(0),
     ...providerQuery.shape,
 });
 
 export const stationSongsQuery = z.object({
     language: z.string().trim().min(1).default('hindi'),
-    limit: positiveInt(1, 100).default(10),
+    limit: paginationFields.limit,
     ...providerQuery.shape,
 });
 

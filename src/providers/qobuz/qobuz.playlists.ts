@@ -1,6 +1,6 @@
 import type { QobuzPlaylist } from '../../types/qobuz';
 import { AppError, assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
 import { qobuzClient } from './qobuz.client';
@@ -20,9 +20,7 @@ export async function getByLink(link: string) {
     return getById(id);
 }
 
-export async function getSongs({ id, limit, offset }: { id: string; limit?: number; offset?: number }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getSongs({ id, limit, offset }: PaginationInput) {
     // Qobuz returns tracks in the playlist response
     const playlist = await getById(id);
     const trackData = assertData(
@@ -32,14 +30,14 @@ export async function getSongs({ id, limit, offset }: { id: string; limit?: numb
     );
 
     // Apply pagination to tracks
-    const paginatedTracks = trackData.items.slice(safeOffset, safeOffset + safeLimit);
+    const paginatedTracks = trackData.items.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginatedTracks,
         total: trackData.total,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + paginatedTracks.length < trackData.total,
+        offset,
+        limit,
+        hasNext: offset + paginatedTracks.length < trackData.total,
     });
 }
 

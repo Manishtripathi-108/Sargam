@@ -1,7 +1,8 @@
 import type { QobuzAlbum, QobuzPaginatedList } from '../../types/qobuz';
 import { assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { qobuzClient } from './qobuz.client';
 import QOBUZ_ROUTES from './qobuz.routes';
 
@@ -19,15 +20,13 @@ export async function getByLink(link: string) {
     return getById(album_id);
 }
 
-export async function getSongs({ id, limit, offset }: { id: string; limit?: number; offset?: number }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getSongs({ id, limit, offset }: PaginationInput) {
     // Qobuz returns tracks in the album response
     const res = await qobuzClient.get<QobuzAlbum>(QOBUZ_ROUTES.ALBUM.GET, {
         params: {
             album_id: id,
-            limit: safeLimit,
-            offset: safeOffset,
+            limit,
+            offset,
         },
     });
 
@@ -41,18 +40,17 @@ export async function getSongs({ id, limit, offset }: { id: string; limit?: numb
     return createPaginatedResponse({
         items: album.tracks.items,
         total: album.tracks.total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getSuggestions({ id, limit = 10, offset = 0 }: { id: string; limit?: number; offset?: number }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getSuggestions({ id, limit, offset }: PaginationInput) {
     const res = await qobuzClient.get<{ albums: QobuzPaginatedList<QobuzAlbum> }>(QOBUZ_ROUTES.ALBUM.SUGGEST, {
         params: {
             album_id: id,
-            limit: safeLimit,
-            offset: safeOffset,
+            limit,
+            offset,
         },
     });
     const data = assertData(
@@ -63,7 +61,7 @@ export async function getSuggestions({ id, limit = 10, offset = 0 }: { id: strin
     return createPaginatedResponse({
         items: data.albums.items,
         total: data.albums.total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }

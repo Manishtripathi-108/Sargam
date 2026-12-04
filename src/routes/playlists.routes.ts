@@ -51,6 +51,7 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
                 id: req.params.id,
                 limit: req.query.limit,
                 offset: req.query.offset,
+                page: req.query.page,
                 opts: { provider: req.query.provider },
             })
     );
@@ -67,8 +68,8 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
         },
         async (req) => {
             const { id } = req.params;
-            const { limit, offset, provider } = req.query;
-            return getPlaylistSuggestions({ id, limit, offset, opts: { provider } });
+            const { limit, offset, page, provider } = req.query;
+            return getPlaylistSuggestions({ id, limit, offset, page, opts: { provider } });
         }
     );
 };

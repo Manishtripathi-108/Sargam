@@ -1,4 +1,4 @@
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import type { PaginationInput } from '../provider.types';
 import * as QobuzAlbums from './qobuz.albums';
 import * as QobuzArtists from './qobuz.artists';
@@ -14,13 +14,12 @@ const qobuzLabelsAdapter = {
     getById: QobuzLabels.getById,
     getByLink: QobuzLabels.getByLink,
     getAlbums: async ({ id, limit, offset }: PaginationInput) => {
-        const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-        const res = await QobuzLabels.getAlbums(id, { limit: safeLimit, offset: safeOffset });
+        const res = await QobuzLabels.getAlbums(id, { limit, offset });
         return createPaginatedResponse({
             items: res.albums.items,
             total: res.albums.total,
-            offset: safeOffset,
-            limit: safeLimit,
+            offset,
+            limit,
         });
     },
     search: QobuzLabels.search,

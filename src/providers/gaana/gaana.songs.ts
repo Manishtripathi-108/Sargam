@@ -70,7 +70,7 @@ export async function getByLink(link: string): Promise<Song> {
     return getById(seokey);
 }
 
-export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
+export async function getSuggestions(id: string, limit: number): Promise<Song[]> {
     try {
         const similarRes = await gaanaClient.post<{ tracks?: GaanaSongResponse['tracks'] }>('/', null, {
             params: {
@@ -108,6 +108,7 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
         id: artistId,
         limit,
         offset: 0,
+        page: 1,
         sortBy: 'popularity',
         sortOrder: 'desc',
     });
@@ -164,8 +165,9 @@ export async function getStreamUrl(id: string, quality: StreamQuality = 'high'):
 export async function getRelated({
     id,
     by = 'artist',
-    limit = 10,
-    offset = 0,
+    limit,
+    offset,
+    page,
 }: PaginationInput & { by?: 'artist' | 'actor' }): Promise<Paginated<Song>> {
     if (by === 'actor') {
         throw new AppError('[Gaana] Actor-based related songs are not supported by this provider', 501);
@@ -181,6 +183,7 @@ export async function getRelated({
         id: artistId,
         limit,
         offset,
+        page,
         sortBy: 'popularity',
         sortOrder: 'desc',
     });

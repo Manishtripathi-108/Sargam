@@ -1,14 +1,12 @@
-import type { SearchType } from '../../validators/common.validators';
+import type { Pagination, SearchType } from '../../validators/common.validators';
 import type { AlbumType } from './album.model';
 import type { ImageAsset } from './image.model';
 import type { Paginated } from './pagination.model';
 import type { Playlist } from './playlist.model';
 import type { QualityTag, SongBase } from './song.model';
 
-export type SearchParams = {
+export type SearchParams = Pagination & {
     query: string;
-    limit: number;
-    offset: number;
 };
 
 export type GlobalSearchParams = SearchParams & {

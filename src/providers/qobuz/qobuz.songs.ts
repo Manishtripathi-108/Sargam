@@ -235,8 +235,9 @@ export async function getStreams(trackId: string): Promise<StreamItem[]> {
 export async function getRelated({
     id,
     by = 'artist',
-    limit = 10,
-    offset = 0,
+    limit,
+    offset,
+    page,
 }: PaginationInput & { by?: 'artist' | 'actor' }) {
     if (by === 'actor') {
         throw new AppError('[Qobuz] Actor-based related songs are not supported by this provider', 501);
@@ -248,7 +249,7 @@ export async function getRelated({
         throw new AppError('[Qobuz] No primary artist found for related tracks', 404);
     }
 
-    return getArtistTopTracks({ id: String(artistId), limit, offset });
+    return getArtistTopTracks({ id: String(artistId), limit, offset, page });
 }
 
 export async function getLyrics(_id: string): Promise<SongLyrics> {

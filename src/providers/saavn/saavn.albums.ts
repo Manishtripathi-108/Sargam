@@ -3,7 +3,7 @@ import type { Paginated } from '../../types/core/pagination.model';
 import type { SongBase } from '../../types/core/song.model';
 import type { SaavnAlbumResponse } from '../../types/saavn';
 import { assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
 import { saavnClient } from './saavn.client';
@@ -35,37 +35,22 @@ export async function getByLink(link: string): Promise<Album> {
     return mapAlbum(assertData(res.data, '[Saavn] Album not found', (d) => !d.id?.trim() || !d.title?.trim()));
 }
 
-export async function getSongs({
-    id,
-    limit,
-    offset,
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<SongBase>> {
+export async function getSongs({ id, limit, offset }: PaginationInput): Promise<Paginated<SongBase>> {
     const album = await getById(id);
     const songs = assertData(album.songs, '[Saavn] Album songs not found');
 
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-    const paginatedItems = songs.slice(safeOffset, safeOffset + safeLimit);
+    const paginatedItems = songs.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginatedItems,
         total: songs.length,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + paginatedItems.length < songs.length,
+        offset,
+        limit,
+        hasNext: offset + paginatedItems.length < songs.length,
     });
 }
 
-export async function getSuggestions({
-    id,
-    limit = 10,
-    offset = 0,
-}: PaginationInput): Promise<Paginated<Omit<Album, 'songs'>>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getSuggestions({ id, limit, offset }: PaginationInput): Promise<Paginated<Omit<Album, 'songs'>>> {
     const res = await saavnClient.get<SaavnAlbumResponse[]>('/', {
         params: {
             albumid: id,
@@ -74,12 +59,12 @@ export async function getSuggestions({
     });
 
     const albums = assertData(res.data, '[Saavn] Album suggestions not found').map(mapAlbumBase);
-    const paginated = albums.slice(safeOffset, safeOffset + safeLimit);
+    const paginated = albums.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginated,
         total: albums.length,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }

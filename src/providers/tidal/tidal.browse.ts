@@ -17,27 +17,24 @@ import type {
     TidalTrack,
 } from '../../types/tidal';
 import { AppError, assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
+import type { Pagination } from '../../validators/common.validators';
 import { tidalClient } from './tidal.client';
 import { mapAlbumBase, mapBrowseCategory, mapPlaylistBase, mapSong } from './tidal.mapper';
 import TIDAL_ROUTES from './tidal.routes';
 
 export async function getTrending({
     type = 'song',
-    limit = 20,
-    offset = 0,
-}: {
+    limit,
+    offset,
+}: Pagination & {
     type?: BrowseEntityType;
     language?: string;
-    limit?: number;
-    offset?: number;
 }): Promise<Paginated<Song | Omit<Album, 'songs'> | PlaylistBase>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
     if (type === 'album') {
         const res = await tidalClient.get<TidalPaginatedResponse<TidalAlbum>>(
             TIDAL_ROUTES.BROWSE.FEATURED_RECOMMENDED_ALBUMS,
-            { params: { limit: safeLimit, offset: safeOffset } }
+            { params: { limit, offset } }
         );
         const data = assertData(
             res.data,
@@ -47,16 +44,16 @@ export async function getTrending({
         return createPaginatedResponse({
             items: data.items.map(mapAlbumBase),
             total: data.totalNumberOfItems,
-            offset: safeOffset,
-            limit: safeLimit,
-            hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+            offset,
+            limit,
+            hasNext: offset + data.items.length < data.totalNumberOfItems,
         });
     }
 
     if (type === 'playlist') {
         const res = await tidalClient.get<TidalPaginatedResponse<TidalPlaylist>>(
             TIDAL_ROUTES.BROWSE.FEATURED_RECOMMENDED_PLAYLISTS,
-            { params: { limit: safeLimit, offset: safeOffset } }
+            { params: { limit, offset } }
         );
         const data = assertData(
             res.data,
@@ -66,14 +63,14 @@ export async function getTrending({
         return createPaginatedResponse({
             items: data.items.map(mapPlaylistBase),
             total: data.totalNumberOfItems,
-            offset: safeOffset,
-            limit: safeLimit,
-            hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+            offset,
+            limit,
+            hasNext: offset + data.items.length < data.totalNumberOfItems,
         });
     }
 
     const res = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(TIDAL_ROUTES.BROWSE.FEATURED_TOP_TRACKS, {
-        params: { limit: safeLimit, offset: safeOffset },
+        params: { limit, offset },
     });
     const data = assertData(
         res.data,
@@ -83,24 +80,20 @@ export async function getTrending({
     return createPaginatedResponse({
         items: data.items.map(mapSong),
         total: data.totalNumberOfItems,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+        offset,
+        limit,
+        hasNext: offset + data.items.length < data.totalNumberOfItems,
     });
 }
 
 export async function getNewReleases({
-    limit = 20,
-    offset = 0,
-}: {
+    limit,
+    offset,
+}: Pagination & {
     language?: string;
-    limit?: number;
-    offset?: number;
 }): Promise<Paginated<Omit<Album, 'songs'>>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
     const res = await tidalClient.get<TidalPaginatedResponse<TidalAlbum>>(TIDAL_ROUTES.BROWSE.FEATURED_NEW_ALBUMS, {
-        params: { limit: safeLimit, offset: safeOffset },
+        params: { limit, offset },
     });
 
     const data = assertData(
@@ -111,26 +104,22 @@ export async function getNewReleases({
     return createPaginatedResponse({
         items: data.items.map(mapAlbumBase),
         total: data.totalNumberOfItems,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+        offset,
+        limit,
+        hasNext: offset + data.items.length < data.totalNumberOfItems,
     });
 }
 
 export async function getAlbums({
-    limit = 20,
-    offset = 0,
-}: {
+    limit,
+    offset,
+}: Pagination & {
     language?: string;
-    limit?: number;
-    offset?: number;
 }): Promise<Paginated<Omit<Album, 'songs'>>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
     const res = await tidalClient.get<TidalPaginatedResponse<TidalAlbum>>(
         TIDAL_ROUTES.BROWSE.FEATURED_RECOMMENDED_ALBUMS,
         {
-            params: { limit: safeLimit, offset: safeOffset },
+            params: { limit, offset },
         }
     );
 
@@ -142,25 +131,17 @@ export async function getAlbums({
     return createPaginatedResponse({
         items: data.items.map(mapAlbumBase),
         total: data.totalNumberOfItems,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+        offset,
+        limit,
+        hasNext: offset + data.items.length < data.totalNumberOfItems,
     });
 }
 
-export async function getFeaturedPlaylists({
-    limit = 20,
-    offset = 0,
-}: {
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<PlaylistBase>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getFeaturedPlaylists({ limit, offset }: Pagination): Promise<Paginated<PlaylistBase>> {
     const res = await tidalClient.get<TidalPaginatedResponse<TidalPlaylist>>(
         TIDAL_ROUTES.BROWSE.FEATURED_RECOMMENDED_PLAYLISTS,
         {
-            params: { limit: safeLimit, offset: safeOffset },
+            params: { limit, offset },
         }
     );
 
@@ -172,72 +153,48 @@ export async function getFeaturedPlaylists({
     return createPaginatedResponse({
         items: data.items.map(mapPlaylistBase),
         total: data.totalNumberOfItems,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+        offset,
+        limit,
+        hasNext: offset + data.items.length < data.totalNumberOfItems,
     });
 }
 
-export async function getGenres({
-    limit = 50,
-    offset = 0,
-}: {
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<BrowseCategory>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getGenres({ limit, offset }: Pagination): Promise<Paginated<BrowseCategory>> {
     const res = await tidalClient.get<TidalGenreOrMood[]>(TIDAL_ROUTES.BROWSE.GENRES);
     const genres = assertData(res.data, '[Tidal] Genres not found').map((g) => mapBrowseCategory(g, 'genre'));
-    const paginated = genres.slice(safeOffset, safeOffset + safeLimit);
+    const paginated = genres.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginated,
         total: genres.length,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getMoods({
-    limit = 50,
-    offset = 0,
-}: {
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<BrowseCategory>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getMoods({ limit, offset }: Pagination): Promise<Paginated<BrowseCategory>> {
     const res = await tidalClient.get<TidalGenreOrMood[]>(TIDAL_ROUTES.BROWSE.MOODS);
     const moods = assertData(res.data, '[Tidal] Moods not found').map((m) => mapBrowseCategory(m, 'mood'));
-    const paginated = moods.slice(safeOffset, safeOffset + safeLimit);
+    const paginated = moods.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginated,
         total: moods.length,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getGenreById({
-    id,
-    limit = 20,
-    offset = 0,
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
-}): Promise<GenreDetail> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getGenreById({ id, limit, offset }: Pagination & { id: string }): Promise<GenreDetail> {
     const [playlistsRes, albumsRes, tracksRes] = await Promise.allSettled([
         tidalClient.get<TidalPaginatedResponse<TidalPlaylist>>(`/genres/${id}/playlists`, {
-            params: { limit: safeLimit, offset: safeOffset },
+            params: { limit, offset },
         }),
         tidalClient.get<TidalPaginatedResponse<TidalAlbum>>(`/genres/${id}/albums`, {
-            params: { limit: safeLimit, offset: safeOffset },
+            params: { limit, offset },
         }),
         tidalClient.get<TidalPaginatedResponse<TidalTrack>>(`/genres/${id}/tracks`, {
-            params: { limit: safeLimit, offset: safeOffset },
+            params: { limit, offset },
         }),
     ]);
 
@@ -250,7 +207,7 @@ export async function getGenreById({
     if (playlists.length === 0 && albums.length === 0 && songs.length === 0) {
         const moodRes = await tidalClient
             .get<TidalPaginatedResponse<TidalPlaylist>>(`/moods/${id}/playlists`, {
-                params: { limit: safeLimit, offset: safeOffset },
+                params: { limit, offset },
             })
             .catch(() => null);
         if (moodRes?.data?.items?.length) {
@@ -278,11 +235,12 @@ export async function getGenreById({
 }
 
 export async function getModules(): Promise<BrowseModulesOverview> {
+    const overviewPagination = { limit: 10, offset: 0, page: 1 };
     const [trending, newReleases, featuredPlaylists, genres, explorePage] = await Promise.all([
-        getTrending({ type: 'song', limit: 10, offset: 0 }).catch(() => null),
-        getNewReleases({ limit: 10, offset: 0 }).catch(() => null),
-        getFeaturedPlaylists({ limit: 10, offset: 0 }).catch(() => null),
-        getGenres({ limit: 20, offset: 0 }).catch(() => null),
+        getTrending({ type: 'song', ...overviewPagination }).catch(() => null),
+        getNewReleases(overviewPagination).catch(() => null),
+        getFeaturedPlaylists(overviewPagination).catch(() => null),
+        getGenres({ limit: 20, offset: 0, page: 1 }).catch(() => null),
         tidalClient
             .get<TidalPageResponse>(TIDAL_ROUTES.BROWSE.EXPLORE, { params: { deviceType: 'BROWSER' } })
             .catch(() => null),

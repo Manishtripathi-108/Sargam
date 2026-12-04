@@ -11,7 +11,7 @@ import type {
 } from '../../types/gaana';
 import { safeParseNumber } from '../../utils/common.utils';
 import { AppError, assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
 import type { SortBy, SortOrder } from '../../validators/common.validators';
 import type { ArtistContentInput, PaginationInput } from '../provider.types';
@@ -101,7 +101,6 @@ export async function getSongs({
     sortBy = 'popularity',
     sortOrder = 'desc',
 }: ArtistContentInput): Promise<Paginated<Song>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
     const sort = resolveGaanaSort(sortBy, sortOrder);
     const artistId = await resolveArtistId(id);
 
@@ -111,7 +110,7 @@ export async function getSongs({
             params: {
                 sortBy: sort.sortBy,
                 sortOrder: sort.sortOrder,
-                limit: `${safeOffset},${safeLimit}`,
+                limit: `${offset},${limit}`,
             },
         }
     );
@@ -127,10 +126,10 @@ export async function getSongs({
 
     return createPaginatedResponse({
         items,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
         total,
-        hasNext: safeOffset + items.length < total,
+        hasNext: offset + items.length < total,
     });
 }
 
@@ -141,7 +140,6 @@ export async function getAlbums({
     sortBy = 'popularity',
     sortOrder = 'desc',
 }: ArtistContentInput): Promise<Paginated<Omit<Album, 'songs'>>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
     const sort = resolveGaanaSort(sortBy, sortOrder);
     const artistId = await resolveArtistId(id);
 
@@ -151,7 +149,7 @@ export async function getAlbums({
             params: {
                 sortBy: sort.sortBy,
                 sortOrder: sort.sortOrder,
-                limit: `${safeOffset},${safeLimit}`,
+                limit: `${offset},${limit}`,
             },
         }
     );
@@ -167,10 +165,10 @@ export async function getAlbums({
 
     return createPaginatedResponse({
         items,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
         total,
-        hasNext: safeOffset + items.length < total,
+        hasNext: offset + items.length < total,
     });
 }
 
@@ -181,7 +179,6 @@ export async function getPlaylists({
     sortBy = 'popularity',
     sortOrder = 'desc',
 }: ArtistContentInput): Promise<Paginated<PlaylistBase>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
     const sort = resolveGaanaSort(sortBy, sortOrder);
     const artistId = await resolveArtistId(id);
 
@@ -191,7 +188,7 @@ export async function getPlaylists({
             params: {
                 sortBy: sort.sortBy,
                 sortOrder: sort.sortOrder,
-                limit: `${safeOffset},${safeLimit}`,
+                limit: `${offset},${limit}`,
             },
         }
     );
@@ -207,10 +204,10 @@ export async function getPlaylists({
 
     return createPaginatedResponse({
         items,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
         total,
-        hasNext: safeOffset + items.length < total,
+        hasNext: offset + items.length < total,
     });
 }
 

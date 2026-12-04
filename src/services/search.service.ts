@@ -7,13 +7,11 @@ type SearchParamsWithOpts = SearchParams & {
     opts: ServiceOptions;
 };
 
-export function globalSearch(p: {
-    query: string;
-    type: SearchType;
-    limit: number;
-    offset: number;
-    opts: ServiceOptions;
-}) {
+export function globalSearch(
+    p: SearchParamsWithOpts & {
+        type: SearchType;
+    }
+) {
     const search = resolveProvider(p.opts).search;
 
     return executeProvider(() => {

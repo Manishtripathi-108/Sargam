@@ -1,6 +1,7 @@
 import type { BrowseEntityType } from '../../types/core/browse.model';
 import { AppError } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
+import type { Pagination } from '../../validators/common.validators';
 import * as QobuzFeatured from './qobuz.featured';
 
 export async function getModules() {
@@ -9,23 +10,19 @@ export async function getModules() {
 
 export async function getTrending({
     type = 'album',
-    limit = 20,
-    offset = 0,
-}: {
+    limit,
+    offset,
+}: Pagination & {
     type?: BrowseEntityType;
     language?: string;
-    limit?: number;
-    offset?: number;
 }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
     if (type === 'playlist') {
-        const res = await QobuzFeatured.getFeaturedPlaylists({ limit: safeLimit, offset: safeOffset });
+        const res = await QobuzFeatured.getFeaturedPlaylists({ limit, offset });
         return createPaginatedResponse({
             items: res.playlists.items,
             total: res.playlists.total,
-            offset: safeOffset,
-            limit: safeLimit,
+            offset,
+            limit,
         });
     }
     if (type === 'song') {
@@ -33,95 +30,80 @@ export async function getTrending({
     }
 
     const res = await QobuzFeatured.getFeaturedAlbums('most-streamed', {
-        limit: safeLimit,
-        offset: safeOffset,
+        limit,
+        offset,
     });
     return createPaginatedResponse({
         items: res.albums.items,
         total: res.albums.total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getNewReleases({
-    limit = 20,
-    offset = 0,
-}: {
-    language?: string;
-    limit?: number;
-    offset?: number;
-}) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getNewReleases({ limit, offset }: Pagination & { language?: string }) {
     const res = await QobuzFeatured.getFeaturedAlbums('new-releases-full', {
-        limit: safeLimit,
-        offset: safeOffset,
+        limit,
+        offset,
     });
     return createPaginatedResponse({
         items: res.albums.items,
         total: res.albums.total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getAlbums({ limit = 20, offset = 0 }: { language?: string; limit?: number; offset?: number }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getAlbums({ limit, offset }: Pagination & { language?: string }) {
     const res = await QobuzFeatured.getFeaturedAlbums('new-releases', {
-        limit: safeLimit,
-        offset: safeOffset,
+        limit,
+        offset,
     });
     return createPaginatedResponse({
         items: res.albums.items,
         total: res.albums.total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getFeaturedPlaylists({ limit = 20, offset = 0 }: { limit?: number; offset?: number }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-    const res = await QobuzFeatured.getFeaturedPlaylists({ limit: safeLimit, offset: safeOffset });
+export async function getFeaturedPlaylists({ limit, offset }: Pagination) {
+    const res = await QobuzFeatured.getFeaturedPlaylists({ limit, offset });
     return createPaginatedResponse({
         items: res.playlists.items,
         total: res.playlists.total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getCharts({ limit = 20, offset = 0 }: { limit?: number; offset?: number }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getCharts({ limit, offset }: Pagination) {
     const res = await QobuzFeatured.getFeaturedAlbums('best-sellers', {
-        limit: safeLimit,
-        offset: safeOffset,
+        limit,
+        offset,
     });
     return createPaginatedResponse({
         items: res.albums.items,
         total: res.albums.total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getGenres({ limit = 50, offset = 0 }: { limit?: number; offset?: number }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-    const res = await QobuzFeatured.getGenres({ limit: safeLimit, offset: safeOffset });
+export async function getGenres({ limit, offset }: Pagination) {
+    const res = await QobuzFeatured.getGenres({ limit, offset });
     return createPaginatedResponse({
         items: res.genres.items,
         total: res.genres.total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getGenreById({ id, limit = 20, offset = 0 }: { id: string; limit?: number; offset?: number }) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getGenreById({ id, limit, offset }: Pagination & { id: string }) {
     const [genre, albums] = await Promise.all([
         QobuzFeatured.getGenreById(Number(id)),
-        QobuzFeatured.getAlbumsByGenre(Number(id), 'new-releases', { limit: safeLimit, offset: safeOffset }).catch(
-            () => null
-        ),
+        QobuzFeatured.getAlbumsByGenre(Number(id), 'new-releases', { limit, offset }).catch(() => null),
     ]);
 
     return {

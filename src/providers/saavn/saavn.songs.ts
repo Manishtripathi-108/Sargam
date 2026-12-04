@@ -3,9 +3,10 @@ import type { Song, SongLyrics, StreamItem, StreamQuality } from '../../types/co
 import type { SaavnLyrics, SaavnSongResponse, SaavnSongSuggestionResponse } from '../../types/saavn';
 import { decryptAudio } from '../../utils/decrypt.utils';
 import { AppError, assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { buildStreamItemsFromAudio, selectPreferredStream } from '../../utils/stream.utils';
 import { extractId } from '../../utils/url.utils';
+import type { PaginationInput } from '../provider.types';
 import { saavnClient } from './saavn.client';
 import { mapSong } from './saavn.mapper';
 import SAAVN_ROUTES from './saavn.routes';
@@ -107,21 +108,12 @@ export async function fetchStationSongs(stationId: string, limit = 10): Promise<
 export async function getRelated({
     id,
     by = 'artist',
-    limit = 10,
-    offset = 0,
-}: {
-    id: string;
-    by?: 'artist' | 'actor';
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<Song>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-    const raw = await fetchRawSong(id);
-    const language = raw.language || 'hindi';
-
-    let items: SaavnSongResponse[];
-
+    limit,
+    offset,
+}: PaginationInput & { by?: 'artist' | 'actor' }): Promise<Paginated<Song>> {
     if (by === 'actor') {
+        const raw = await fetchRawSong(id);
+        const language = raw.language || 'hindi';
         const actorIds = assertData(
             raw.more_info?.artistMap?.artists
                 ?.filter((a) => a.role === 'starring')
@@ -138,36 +130,40 @@ export async function getRelated({
                 __call: SAAVN_ROUTES.SEARCH.ACTOR_OTHER_TOP_SONGS,
             },
         });
-        items = assertData(res.data, '[Saavn] Related songs not found');
-    } else {
-        const artistIds = assertData(
-            raw.more_info?.artistMap?.primary_artists?.map((a) => a.id).filter(Boolean),
-            '[Saavn] Related songs not found'
-        );
-
-        const res = await saavnClient.get<SaavnSongResponse[]>('/', {
-            params: {
-                artist_ids: artistIds.join(','),
-                song_id: id,
-                language,
-                __call: SAAVN_ROUTES.SEARCH.ARTIST_OTHER_TOP_SONGS,
-            },
+        const items = assertData(res.data, '[Saavn] Related songs not found').map(mapSong);
+        return createPaginatedResponse({
+            items: items.slice(offset, offset + limit),
+            total: items.length,
+            offset,
+            limit,
         });
-        items = assertData(res.data, '[Saavn] Related songs not found');
     }
 
-    const mapped = items.map(mapSong);
-    const paginated = mapped.slice(safeOffset, safeOffset + safeLimit);
+    const raw = await fetchRawSong(id);
+    const language = raw.language || 'hindi';
+    const artistIds = assertData(
+        raw.more_info?.artistMap?.primary_artists?.map((a) => a.id).filter(Boolean),
+        '[Saavn] Related songs not found'
+    );
 
+    const res = await saavnClient.get<SaavnSongResponse[]>('/', {
+        params: {
+            artist_ids: artistIds.join(','),
+            song_id: id,
+            language,
+            __call: SAAVN_ROUTES.SEARCH.ARTIST_OTHER_TOP_SONGS,
+        },
+    });
+    const items = assertData(res.data, '[Saavn] Related songs not found').map(mapSong);
     return createPaginatedResponse({
-        items: paginated,
-        total: mapped.length,
-        offset: safeOffset,
-        limit: safeLimit,
+        items: items.slice(offset, offset + limit),
+        total: items.length,
+        offset,
+        limit,
     });
 }
 
-export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
+export async function getSuggestions(id: string, limit: number): Promise<Song[]> {
     try {
         const stationId = await getStation(id);
         const songs = await fetchStationSongs(stationId, limit);
@@ -192,7 +188,7 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
         // Fallback to artist-based top songs
     }
 
-    const related = await getRelated({ id, by: 'artist', limit, offset: 0 });
+    const related = await getRelated({ id, by: 'artist', limit, offset: 0, page: 1 });
     return related.items;
 }
 

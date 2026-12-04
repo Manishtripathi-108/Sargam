@@ -1,3 +1,4 @@
+import type { SearchParams } from '../../types/core/search.model';
 import type {
     QobuzAlbumSearchResponse,
     QobuzArtistSearchResponse,
@@ -6,22 +7,14 @@ import type {
     QobuzTrackSearchResponse,
 } from '../../types/qobuz';
 import { assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { qobuzClient } from './qobuz.client';
 import QOBUZ_ROUTES from './qobuz.routes';
 
-type SearchParams = {
-    query: string;
-    limit: number;
-    offset: number;
-};
-
-export async function all(p: SearchParams) {
-    const { limit, offset } = normalizePagination(p.limit, p.offset);
-
+export async function all({ query, limit, offset }: SearchParams) {
     const res = await qobuzClient.get<QobuzCatalogSearchResponse>(QOBUZ_ROUTES.SEARCH.CATALOG, {
         params: {
-            query: p.query,
+            query,
             limit,
             offset,
         },
@@ -38,12 +31,10 @@ export async function all(p: SearchParams) {
     );
 }
 
-export async function songs(p: SearchParams) {
-    const { limit, offset } = normalizePagination(p.limit, p.offset);
-
+export async function songs({ query, limit, offset }: SearchParams) {
     const res = await qobuzClient.get<QobuzTrackSearchResponse>(QOBUZ_ROUTES.TRACK.SEARCH, {
         params: {
-            query: p.query,
+            query,
             limit,
             offset,
         },
@@ -59,12 +50,10 @@ export async function songs(p: SearchParams) {
     });
 }
 
-export async function albums(p: SearchParams) {
-    const { limit, offset } = normalizePagination(p.limit, p.offset);
-
+export async function albums({ query, limit, offset }: SearchParams) {
     const res = await qobuzClient.get<QobuzAlbumSearchResponse>(QOBUZ_ROUTES.ALBUM.SEARCH, {
         params: {
-            query: p.query,
+            query,
             limit,
             offset,
         },
@@ -80,12 +69,10 @@ export async function albums(p: SearchParams) {
     });
 }
 
-export async function artists(p: SearchParams) {
-    const { limit, offset } = normalizePagination(p.limit, p.offset);
-
+export async function artists({ query, limit, offset }: SearchParams) {
     const res = await qobuzClient.get<QobuzArtistSearchResponse>(QOBUZ_ROUTES.ARTIST.SEARCH, {
         params: {
-            query: p.query,
+            query,
             limit,
             offset,
         },
@@ -101,12 +88,10 @@ export async function artists(p: SearchParams) {
     });
 }
 
-export async function playlists(p: SearchParams) {
-    const { limit, offset } = normalizePagination(p.limit, p.offset);
-
+export async function playlists({ query, limit, offset }: SearchParams) {
     const res = await qobuzClient.get<QobuzPlaylistSearchResponse>(QOBUZ_ROUTES.PLAYLIST.SEARCH, {
         params: {
-            query: p.query,
+            query,
             limit,
             offset,
         },

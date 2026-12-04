@@ -7,7 +7,7 @@ import type {
     QobuzTopTrack,
 } from '../../types/qobuz';
 import { AppError, assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
 import { qobuzClient } from './qobuz.client';
@@ -39,20 +39,18 @@ export async function getTopTracks({
     limit,
     offset,
 }: PaginationInput): Promise<ReturnType<typeof createPaginatedResponse<QobuzTopTrack>>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
     const artistPage = await getPage(id);
     const topTracks = assertData(artistPage.top_tracks, '[Qobuz] Top tracks not found');
     const total = topTracks.length;
 
     // Apply pagination to top tracks
-    const paginatedTracks = topTracks.slice(safeOffset, safeOffset + safeLimit);
+    const paginatedTracks = topTracks.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginatedTracks,
         total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
@@ -66,8 +64,6 @@ export async function getAlbums({
 }: PaginationInput & {
     releaseType?: string;
 }): Promise<ReturnType<typeof createPaginatedResponse<QobuzReleaseItem>>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
     const artistPage = await getPage(id);
 
     // Flatten all releases or filter by type
@@ -83,34 +79,32 @@ export async function getAlbums({
     const total = validReleases.length;
 
     // Apply pagination
-    const paginatedReleases = validReleases.slice(safeOffset, safeOffset + safeLimit);
+    const paginatedReleases = validReleases.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginatedReleases,
         total,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
 export async function getSimilar({
     id,
-    limit = 10,
-    offset = 0,
+    limit,
+    offset,
 }: PaginationInput): Promise<ReturnType<typeof createPaginatedResponse<QobuzSimilarArtist | QobuzArtist>>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
     try {
         const artistPage = await getPage(id);
         const pageItems = artistPage.similar_artists?.items ?? [];
         if (pageItems.length > 0) {
-            const paginated = pageItems.slice(safeOffset, safeOffset + safeLimit);
+            const paginated = pageItems.slice(offset, offset + limit);
             return createPaginatedResponse({
                 items: paginated,
                 total: pageItems.length,
-                offset: safeOffset,
-                limit: safeLimit,
-                hasNext: artistPage.similar_artists?.has_more || safeOffset + paginated.length < pageItems.length,
+                offset,
+                limit,
+                hasNext: artistPage.similar_artists?.has_more || offset + paginated.length < pageItems.length,
             });
         }
     } catch {
@@ -120,8 +114,8 @@ export async function getSimilar({
     const res = await qobuzClient.get<{ artists: QobuzPaginatedList<QobuzArtist> }>(QOBUZ_ROUTES.ARTIST_EXTRA.SIMILAR, {
         params: {
             artist_id: id,
-            limit: safeLimit,
-            offset: safeOffset,
+            limit,
+            offset,
         },
     });
 
@@ -134,23 +128,22 @@ export async function getSimilar({
     return createPaginatedResponse({
         items,
         total: data.artists.total ?? items.length,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getPlaylists({ id, limit = 10, offset = 0 }: PaginationInput) {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getPlaylists({ id, limit, offset }: PaginationInput) {
     const artistPage = await getPage(id);
     const items = assertData(artistPage.playlists?.items, '[Qobuz] Artist playlists not found');
-    const paginated = items.slice(safeOffset, safeOffset + safeLimit);
+    const paginated = items.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginated,
         total: items.length,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: Boolean(artistPage.playlists?.has_more) || safeOffset + paginated.length < items.length,
+        offset,
+        limit,
+        hasNext: Boolean(artistPage.playlists?.has_more) || offset + paginated.length < items.length,
     });
 }
 

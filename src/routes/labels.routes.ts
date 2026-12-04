@@ -22,8 +22,8 @@ const labelsRoutes: FastifyPluginAsync = async (fastify) => {
     // GET /api/labels/:id/albums?limit=10&offset=0&provider=saavn|qobuz
     app.get('/labels/:id/albums', { schema: { params: idParam, querystring: paginatedProviderQuery } }, async (req) => {
         const { id } = req.params;
-        const { limit, offset, provider } = req.query;
-        return getLabelAlbums({ id, limit, offset, opts: { provider } });
+        const { limit, offset, page, provider } = req.query;
+        return getLabelAlbums({ id, limit, offset, page, opts: { provider } });
     });
 };
 

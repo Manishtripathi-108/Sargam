@@ -17,7 +17,8 @@ import type {
 } from '../../types/gaana';
 import { safeParseNumber } from '../../utils/common.utils';
 import { AppError, assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
+import type { Pagination } from '../../validators/common.validators';
 import { gaanaApiClient, gaanaClient, gaanaV2Client } from './gaana.client';
 import {
     mapAlbumBase,
@@ -36,13 +37,11 @@ const WEB_PAGE_SIZE = 40;
 export async function getTrending({
     type = 'song',
     language,
-    limit = 20,
-    offset = 0,
-}: {
+    limit,
+    offset,
+}: Pagination & {
     type?: BrowseEntityType;
     language?: string;
-    limit?: number;
-    offset?: number;
 }): Promise<Paginated<Song>> {
     if (type !== 'song') {
         throw new AppError('[Gaana] Trending only supports songs; use /api/browse/albums or /api/browse/charts', 501);
@@ -72,10 +71,9 @@ export async function getTrending({
         });
     }
 
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
     const res = await gaanaV2Client.get<GaanaEntityListResponse>(GAANA_ROUTES.V2.BROWSE_TRENDING, {
         params: {
-            limit: `${safeOffset},${safeLimit}`,
+            limit: `${offset},${limit}`,
         },
     });
 
@@ -89,25 +87,17 @@ export async function getTrending({
     return createPaginatedResponse({
         items,
         total: items.length,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: items.length >= safeLimit,
+        offset,
+        limit,
+        hasNext: items.length >= limit,
     });
 }
 
-export async function getCharts({
-    limit = 20,
-    offset = 0,
-}: {
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<PlaylistBase>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getCharts({ limit, offset }: Pagination): Promise<Paginated<PlaylistBase>> {
     const res = await gaanaV2Client.get<GaanaEntityListResponse>(GAANA_ROUTES.V2.PLAYLIST_CHARTS, {
         params: {
             view: 'all',
-            limit: `${safeOffset},${safeLimit}`,
+            limit: `${offset},${limit}`,
         },
     });
 
@@ -122,25 +112,21 @@ export async function getCharts({
     return createPaginatedResponse({
         items,
         total,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + items.length < total,
+        offset,
+        limit,
+        hasNext: offset + items.length < total,
     });
 }
 
 export async function getNewReleases({
     language,
-    limit = 20,
-    offset = 0,
-}: {
+    limit,
+    offset,
+}: Pagination & {
     language?: string;
-    limit?: number;
-    offset?: number;
 }): Promise<Paginated<Omit<Album, 'songs'> | Song>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
     if (language) {
-        const pageIndex = Math.floor(safeOffset / WEB_PAGE_SIZE);
+        const pageIndex = Math.floor(offset / WEB_PAGE_SIZE);
         const res = await gaanaClient.post<GaanaEntityListResponse>('/', null, {
             params: {
                 type: GAANA_ROUTES.WEB.NEW_RELEASES,
@@ -170,7 +156,7 @@ export async function getNewReleases({
 
     const res = await gaanaV2Client.get<GaanaEntityListResponse>(GAANA_ROUTES.V2.BROWSE_NEW_RELEASES, {
         params: {
-            limit: `${safeOffset},${safeLimit}`,
+            limit: `${offset},${limit}`,
         },
     });
 
@@ -184,22 +170,19 @@ export async function getNewReleases({
     return createPaginatedResponse({
         items,
         total: items.length,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: items.length >= safeLimit,
+        offset,
+        limit,
+        hasNext: items.length >= limit,
     });
 }
 
 export async function getAlbums({
     language = 'hindi',
-    offset = 0,
-}: {
+    offset,
+}: Pagination & {
     language?: string;
-    limit?: number;
-    offset?: number;
 }): Promise<Paginated<Omit<Album, 'songs'>>> {
-    const safeOffset = Math.max(0, offset);
-    const pageIndex = Math.floor(safeOffset / WEB_PAGE_SIZE);
+    const pageIndex = Math.floor(offset / WEB_PAGE_SIZE);
 
     const res = await gaanaClient.post<GaanaAlbumListResponse>('/', null, {
         params: {
@@ -228,19 +211,11 @@ export async function getAlbums({
     });
 }
 
-export async function getFeaturedPlaylists({
-    limit = 20,
-    offset = 0,
-}: {
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<PlaylistBase>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getFeaturedPlaylists({ limit, offset }: Pagination): Promise<Paginated<PlaylistBase>> {
     const res = await gaanaApiClient.get<GaanaFeaturedPlaylistsResponse>('/', {
         params: {
             ...GAANA_ROUTES.API.FEATURED_PLAYLISTS,
-            limit: `${safeOffset},${safeLimit}`,
+            limit: `${offset},${limit}`,
         },
     });
 
@@ -256,9 +231,9 @@ export async function getFeaturedPlaylists({
     return createPaginatedResponse({
         items,
         total,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + items.length < total,
+        offset,
+        limit,
+        hasNext: offset + items.length < total,
     });
 }
 
@@ -285,18 +260,10 @@ export async function getGenres(): Promise<Paginated<BrowseCategory>> {
     });
 }
 
-export async function getStations({
-    limit = 20,
-    offset = 0,
-}: {
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<BrowseStation>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getStations({ limit, offset }: Pagination): Promise<Paginated<BrowseStation>> {
     const res = await gaanaV2Client.get<GaanaEntityListResponse>(GAANA_ROUTES.V2.BROWSE_RADIO, {
         params: {
-            limit: `${safeOffset},${safeLimit}`,
+            limit: `${offset},${limit}`,
         },
     });
 
@@ -310,9 +277,9 @@ export async function getStations({
     return createPaginatedResponse({
         items,
         total: items.length,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: items.length >= safeLimit,
+        offset,
+        limit,
+        hasNext: items.length >= limit,
     });
 }
 
@@ -333,13 +300,14 @@ export async function getTopSearches(): Promise<TopSearchItem[]> {
 }
 
 export async function getModules(): Promise<BrowseModulesOverview> {
+    const overviewPagination = { limit: 10, offset: 0, page: 1 };
     const [trending, charts, newReleases, featuredPlaylists, genres, stations] = await Promise.all([
-        getTrending({ limit: 10, offset: 0 }).catch(() => null),
-        getCharts({ limit: 10, offset: 0 }).catch(() => null),
-        getNewReleases({ limit: 10, offset: 0 }).catch(() => null),
-        getFeaturedPlaylists({ limit: 10, offset: 0 }).catch(() => null),
+        getTrending(overviewPagination).catch(() => null),
+        getCharts(overviewPagination).catch(() => null),
+        getNewReleases(overviewPagination).catch(() => null),
+        getFeaturedPlaylists(overviewPagination).catch(() => null),
         getGenres().catch(() => null),
-        getStations({ limit: 10, offset: 0 }).catch(() => null),
+        getStations(overviewPagination).catch(() => null),
     ]);
 
     return {

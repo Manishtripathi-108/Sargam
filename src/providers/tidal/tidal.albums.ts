@@ -3,7 +3,7 @@ import type { Paginated } from '../../types/core/pagination.model';
 import type { Song } from '../../types/core/song.model';
 import type { TidalAlbum, TidalPaginatedResponse, TidalTrack } from '../../types/tidal';
 import { assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
 import { tidalClient } from './tidal.client';
@@ -73,23 +73,13 @@ export async function getByLink(link: string): Promise<Album> {
     return getById(id);
 }
 
-export async function getSongs({
-    id,
-    limit,
-    offset,
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
-}): Promise<Paginated<Song>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getSongs({ id, limit, offset }: PaginationInput): Promise<Paginated<Song>> {
     const res = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
         TIDAL_ROUTES.ALBUM.TRACKS.replace('{id}', id),
         {
             params: {
-                limit: safeLimit,
-                offset: safeOffset,
+                limit,
+                offset,
             },
         }
     );
@@ -103,25 +93,19 @@ export async function getSongs({
     return createPaginatedResponse({
         items: data.items.map(mapSong),
         total: data.totalNumberOfItems,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+        offset,
+        limit,
+        hasNext: offset + data.items.length < data.totalNumberOfItems,
     });
 }
 
-export async function getSuggestions({
-    id,
-    limit = 10,
-    offset = 0,
-}: PaginationInput): Promise<Paginated<Omit<Album, 'songs'>>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getSuggestions({ id, limit, offset }: PaginationInput): Promise<Paginated<Omit<Album, 'songs'>>> {
     const res = await tidalClient.get<TidalPaginatedResponse<TidalAlbum>>(
         TIDAL_ROUTES.ALBUM_EXTRA.SIMILAR.replace('{id}', id),
         {
             params: {
-                limit: safeLimit,
-                offset: safeOffset,
+                limit,
+                offset,
             },
         }
     );
@@ -136,9 +120,9 @@ export async function getSuggestions({
     return createPaginatedResponse({
         items,
         total: data.totalNumberOfItems,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+        offset,
+        limit,
+        hasNext: offset + data.items.length < data.totalNumberOfItems,
     });
 }
 

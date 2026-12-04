@@ -1,12 +1,10 @@
 import type { Paginated } from '../types/core/pagination.model';
 import type { SearchParams } from '../types/core/search.model';
 import type { SongLyrics, StreamItem, StreamQuality } from '../types/core/song.model';
-import type { SortBy, SortOrder } from '../validators/common.validators';
+import type { Pagination, SortBy, SortOrder } from '../validators/common.validators';
 
-export type PaginationInput = {
+export type PaginationInput = Pagination & {
     id: string;
-    limit?: number;
-    offset?: number;
 };
 
 export type ArtistContentInput = PaginationInput & {
@@ -18,7 +16,7 @@ export interface ProviderSongsModule {
     getById(id: string): Promise<unknown>;
     getByIds(ids: string | string[]): Promise<unknown[]>;
     getByLink(link: string): Promise<unknown>;
-    getSuggestions(id: string, limit?: number): Promise<unknown>;
+    getSuggestions(id: string, limit: number): Promise<unknown>;
     getRelated(params: PaginationInput & { by?: 'artist' | 'actor' }): Promise<Paginated<unknown>>;
     getStreamUrl(id: string, quality?: StreamQuality): Promise<StreamItem>;
     getStreams(id: string): Promise<StreamItem[]>;
@@ -57,29 +55,21 @@ export interface ProviderLabelsModule {
 
 export interface ProviderBrowseModule {
     getModules(): Promise<unknown>;
-    getTrending(params: {
-        type?: 'song' | 'album' | 'playlist';
-        language?: string;
-        limit?: number;
-        offset?: number;
-    }): Promise<Paginated<unknown>>;
-    getCharts(params: { limit?: number; offset?: number }): Promise<Paginated<unknown>>;
-    getNewReleases(params: { language?: string; limit?: number; offset?: number }): Promise<Paginated<unknown>>;
-    getAlbums(params: { language?: string; limit?: number; offset?: number }): Promise<Paginated<unknown>>;
-    getFeaturedPlaylists(params: { limit?: number; offset?: number }): Promise<Paginated<unknown>>;
-    getAlbumsByYear(params: {
-        year: string | number;
-        language?: string;
-        limit?: number;
-        offset?: number;
-    }): Promise<Paginated<unknown>>;
-    getGenres(params: { limit?: number; offset?: number }): Promise<Paginated<unknown>>;
-    getGenreById(params: { id: string; limit?: number; offset?: number }): Promise<unknown>;
-    getMoods(params: { limit?: number; offset?: number }): Promise<Paginated<unknown>>;
-    getStations(params: { limit?: number; offset?: number }): Promise<Paginated<unknown>>;
-    getStationSongs(params: { id: string; language?: string; limit?: number }): Promise<Paginated<unknown>>;
+    getTrending(
+        params: Pagination & { type?: 'song' | 'album' | 'playlist'; language?: string }
+    ): Promise<Paginated<unknown>>;
+    getCharts(params: Pagination): Promise<Paginated<unknown>>;
+    getNewReleases(params: Pagination & { language?: string }): Promise<Paginated<unknown>>;
+    getAlbums(params: Pagination & { language?: string }): Promise<Paginated<unknown>>;
+    getFeaturedPlaylists(params: Pagination): Promise<Paginated<unknown>>;
+    getAlbumsByYear(params: Pagination & { year: string | number; language?: string }): Promise<Paginated<unknown>>;
+    getGenres(params: Pagination): Promise<Paginated<unknown>>;
+    getGenreById(params: Pagination & { id: string }): Promise<unknown>;
+    getMoods(params: Pagination): Promise<Paginated<unknown>>;
+    getStations(params: Pagination): Promise<Paginated<unknown>>;
+    getStationSongs(params: { id: string; language?: string; limit: number }): Promise<Paginated<unknown>>;
     getTopSearches(): Promise<unknown[]>;
-    getTopShows(params: { limit?: number; offset?: number }): Promise<Paginated<unknown>>;
+    getTopShows(params: Pagination): Promise<Paginated<unknown>>;
 }
 
 export interface ProviderSearchModule {

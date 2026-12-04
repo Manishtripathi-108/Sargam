@@ -124,8 +124,8 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
         },
         async (req) => {
             const { id } = req.params;
-            const { by, limit, offset, provider } = req.query;
-            return getRelatedSongs({ id, by, limit, offset, opts: { provider } });
+            const { by, limit, offset, page, provider } = req.query;
+            return getRelatedSongs({ id, by, limit, offset, page, opts: { provider } });
         }
     );
 };

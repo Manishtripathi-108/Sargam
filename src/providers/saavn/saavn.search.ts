@@ -14,7 +14,6 @@ import type {
     SaavnSearchSongResponse,
 } from '../../types/saavn';
 import { assertData } from '../../utils/error.utils';
-import { normalizePagination } from '../../utils/pagination.utils';
 import { saavnClient } from './saavn.client';
 import { mapGlobalSearch, mapSearchAlbum, mapSearchArtist, mapSearchPlaylist, mapSearchSong } from './saavn.mapper';
 import SAAVN_ROUTES from './saavn.routes';
@@ -39,12 +38,10 @@ export async function all(p: SearchParams): Promise<GlobalSearchResult> {
 }
 
 export async function songs(p: SearchParams): Promise<SearchSong> {
-    const { page } = normalizePagination(p.limit, p.offset);
-
     const res = await saavnClient.get<SaavnSearchSongResponse>('/', {
         params: {
             q: p.query,
-            p: page,
+            p: p.page,
             n: p.limit,
             __call: SAAVN_ROUTES.SEARCH.SONGS,
         },
@@ -57,12 +54,10 @@ export async function songs(p: SearchParams): Promise<SearchSong> {
 }
 
 export async function albums(p: SearchParams): Promise<SearchAlbum> {
-    const { page } = normalizePagination(p.limit, p.offset);
-
     const res = await saavnClient.get<SaavnSearchAlbumResponse>('/', {
         params: {
             q: p.query,
-            p: page,
+            p: p.page,
             n: p.limit,
             __call: SAAVN_ROUTES.SEARCH.ALBUMS,
         },
@@ -75,12 +70,10 @@ export async function albums(p: SearchParams): Promise<SearchAlbum> {
 }
 
 export async function artists(p: SearchParams): Promise<SearchArtist> {
-    const { page } = normalizePagination(p.limit, p.offset);
-
     const res = await saavnClient.get<SaavnSearchArtistResponse>('/', {
         params: {
             q: p.query,
-            p: page,
+            p: p.page,
             n: p.limit,
             __call: SAAVN_ROUTES.SEARCH.ARTISTS,
         },
@@ -93,12 +86,10 @@ export async function artists(p: SearchParams): Promise<SearchArtist> {
 }
 
 export async function playlists(p: SearchParams): Promise<SearchPlaylist> {
-    const { page } = normalizePagination(p.limit, p.offset);
-
     const res = await saavnClient.get<SaavnSearchPlaylistResponse>('/', {
         params: {
             q: p.query,
-            p: page,
+            p: p.page,
             n: p.limit,
             __call: SAAVN_ROUTES.SEARCH.PLAYLISTS,
         },

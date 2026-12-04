@@ -46,6 +46,7 @@ const albumsRoutes: FastifyPluginAsync = async (app) => {
                 id: req.params.id,
                 limit: req.query.limit,
                 offset: req.query.offset,
+                page: req.query.page,
                 opts: { provider: req.query.provider },
             })
     );
@@ -65,6 +66,7 @@ const albumsRoutes: FastifyPluginAsync = async (app) => {
                 id: req.params.id,
                 limit: req.query.limit,
                 offset: req.query.offset,
+                page: req.query.page,
                 opts: { provider: req.query.provider },
             })
     );

@@ -21,6 +21,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
                 type: req.query.type,
                 limit: req.query.limit,
                 offset: req.query.offset,
+                page: req.query.page,
                 opts: { provider: req.query.provider },
             })
     );
@@ -39,6 +40,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
                 query: req.query.q,
                 limit: req.query.limit,
                 offset: req.query.offset,
+                page: req.query.page,
                 opts: { provider: req.query.provider },
             })
     );
@@ -57,6 +59,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
                 query: req.query.q,
                 limit: req.query.limit,
                 offset: req.query.offset,
+                page: req.query.page,
                 opts: { provider: req.query.provider },
             })
     );
@@ -75,6 +78,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
                 query: req.query.q,
                 limit: req.query.limit,
                 offset: req.query.offset,
+                page: req.query.page,
                 opts: { provider: req.query.provider },
             })
     );
@@ -93,6 +97,7 @@ const searchRoutes: FastifyPluginAsync = async (app) => {
                 query: req.query.q,
                 limit: req.query.limit,
                 offset: req.query.offset,
+                page: req.query.page,
                 opts: { provider: req.query.provider },
             })
     );

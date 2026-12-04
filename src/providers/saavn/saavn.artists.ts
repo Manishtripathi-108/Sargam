@@ -5,9 +5,9 @@ import type { PlaylistBase } from '../../types/core/playlist.model';
 import type { Song } from '../../types/core/song.model';
 import type { SaavnArtistAlbumsResponse, SaavnArtistResponse, SaavnArtistSongsResponse } from '../../types/saavn';
 import { assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
-import type { PaginationInput } from '../provider.types';
+import type { ArtistContentInput, PaginationInput } from '../provider.types';
 import { saavnClient } from './saavn.client';
 import { mapAlbumBase, mapArtist, mapArtistSimilar, mapPlaylistBase, mapSong } from './saavn.mapper';
 import SAAVN_ROUTES from './saavn.routes';
@@ -41,18 +41,11 @@ export async function getByLink(link: string): Promise<Artist> {
 export async function getSongs({
     id,
     limit,
-    offset = 0,
+    offset,
+    page,
     sortBy = 'popularity',
     sortOrder = 'desc',
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
-    sortBy?: string;
-    sortOrder?: string;
-}): Promise<Paginated<Song>> {
-    const { page, limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+}: ArtistContentInput): Promise<Paginated<Song>> {
     const res = await saavnClient.get<SaavnArtistSongsResponse>('/', {
         params: {
             artistId: id,
@@ -72,8 +65,8 @@ export async function getSongs({
 
     return createPaginatedResponse({
         items: data.topSongs.songs.map(mapSong),
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
         total: data.topSongs?.total ?? 0,
         hasNext: !data.topSongs?.last_page,
     });
@@ -82,18 +75,11 @@ export async function getSongs({
 export async function getAlbums({
     id,
     limit,
-    offset = 0,
+    offset,
+    page,
     sortBy = 'popularity',
     sortOrder = 'desc',
-}: {
-    id: string;
-    limit?: number;
-    offset?: number;
-    sortBy?: string;
-    sortOrder?: string;
-}): Promise<Paginated<Omit<Album, 'songs'>>> {
-    const { page, limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+}: ArtistContentInput): Promise<Paginated<Omit<Album, 'songs'>>> {
     const res = await saavnClient.get<SaavnArtistAlbumsResponse>('/', {
         params: {
             artistId: id,
@@ -116,16 +102,14 @@ export async function getAlbums({
 
     return createPaginatedResponse({
         items: data.topAlbums.albums.map(mapAlbumBase),
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
         total: data.topAlbums?.total ?? 0,
         hasNext: !data.topAlbums?.last_page,
     });
 }
 
-export async function getSimilar({ id, limit = 10, offset = 0 }: PaginationInput): Promise<Paginated<Artist>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getSimilar({ id, limit, offset }: PaginationInput): Promise<Paginated<Artist>> {
     const res = await saavnClient.get<SaavnArtistResponse>('/', {
         params: {
             artistId: id,
@@ -140,19 +124,17 @@ export async function getSimilar({ id, limit = 10, offset = 0 }: PaginationInput
             !d.artistId?.trim() || !d.name?.trim() || !Array.isArray(d.similarArtists) || d.similarArtists.length === 0
     );
     const similar = data.similarArtists.map(mapArtistSimilar);
-    const paginated = similar.slice(safeOffset, safeOffset + safeLimit);
+    const paginated = similar.slice(offset, offset + limit);
 
     return createPaginatedResponse({
         items: paginated,
         total: similar.length,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getPlaylists({ id, limit = 10, offset = 0 }: PaginationInput): Promise<Paginated<PlaylistBase>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
-
+export async function getPlaylists({ id, limit, offset }: PaginationInput): Promise<Paginated<PlaylistBase>> {
     const res = await saavnClient.get<SaavnArtistResponse>('/', {
         params: {
             artistId: id,
@@ -174,17 +156,16 @@ export async function getPlaylists({ id, limit = 10, offset = 0 }: PaginationInp
         uniquePlaylists.push(mapPlaylistBase(item));
     }
 
-    const paginated = uniquePlaylists.slice(safeOffset, safeOffset + safeLimit);
+    const paginated = uniquePlaylists.slice(offset, offset + limit);
     return createPaginatedResponse({
         items: paginated,
         total: uniquePlaylists.length,
-        offset: safeOffset,
-        limit: safeLimit,
+        offset,
+        limit,
     });
 }
 
-export async function getRadio({ id, limit = 10, offset = 0 }: PaginationInput): Promise<Paginated<Song>> {
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
+export async function getRadio({ id, limit, offset }: PaginationInput): Promise<Paginated<Song>> {
     const artist = await getById(id);
 
     const stationRes = await saavnClient.get<{ stationid?: string }>('/', {
@@ -197,12 +178,12 @@ export async function getRadio({ id, limit = 10, offset = 0 }: PaginationInput):
     });
 
     const stationId = assertData(stationRes.data?.stationid, '[Saavn] Failed to create artist radio station');
-    const songs = assertData(await fetchStationSongs(stationId, safeLimit), '[Saavn] Artist radio tracks not found');
+    const songs = assertData(await fetchStationSongs(stationId, limit), '[Saavn] Artist radio tracks not found');
     return createPaginatedResponse({
         items: songs,
         total: songs.length,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: songs.length >= safeLimit,
+        offset,
+        limit,
+        hasNext: songs.length >= limit,
     });
 }

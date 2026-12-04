@@ -2,7 +2,7 @@ import type { Paginated } from '../../types/core/pagination.model';
 import type { Song, SongLyrics, StreamItem, StreamQuality } from '../../types/core/song.model';
 import type { TidalPaginatedResponse, TidalTrack } from '../../types/tidal';
 import { AppError, assertData } from '../../utils/error.utils';
-import { createPaginatedResponse, normalizePagination } from '../../utils/pagination.utils';
+import { createPaginatedResponse } from '../../utils/pagination.utils';
 import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
 import { tidalClient } from './tidal.client';
@@ -95,27 +95,26 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
 export async function getRelated({
     id,
     by = 'artist',
-    limit = 10,
-    offset = 0,
+    limit,
+    offset,
 }: PaginationInput & { by?: 'artist' | 'actor' }): Promise<Paginated<Song>> {
     if (by === 'actor') {
         throw new AppError('[Tidal] Actor-based related songs are not supported by this provider', 501);
     }
 
-    const { limit: safeLimit, offset: safeOffset } = normalizePagination(limit, offset);
     const res = await tidalClient.get<TidalTrack>(`${TIDAL_ROUTES.TRACK.DETAILS}/${id}`);
     const track = assertData(res.data, '[Tidal] Track not found');
 
     if (!track.artist?.id) {
-        return createPaginatedResponse({ items: [], total: 0, offset: safeOffset, limit: safeLimit });
+        return createPaginatedResponse({ items: [], total: 0, offset, limit });
     }
 
     const topRes = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
         TIDAL_ROUTES.ARTIST.TOP_TRACKS.replace('{id}', String(track.artist.id)),
         {
             params: {
-                limit: safeLimit,
-                offset: safeOffset,
+                limit,
+                offset,
             },
         }
     );
@@ -133,9 +132,9 @@ export async function getRelated({
     return createPaginatedResponse({
         items,
         total: data.totalNumberOfItems,
-        offset: safeOffset,
-        limit: safeLimit,
-        hasNext: safeOffset + data.items.length < data.totalNumberOfItems,
+        offset,
+        limit,
+        hasNext: offset + data.items.length < data.totalNumberOfItems,
     });
 }
 

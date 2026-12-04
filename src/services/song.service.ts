@@ -11,7 +11,7 @@ export const getSongsByIds = (ids: string | string[], opts: ServiceOptions) =>
 export const getSongByLink = (link: string, opts: ServiceOptions) =>
     executeProvider(() => resolveProvider(opts).songs.getByLink(link), 'Failed to fetch song');
 
-export const getSongSuggestions = (id: string, limit = 10, opts: ServiceOptions) =>
+export const getSongSuggestions = (id: string, limit: number, opts: ServiceOptions) =>
     executeProvider(() => resolveProvider(opts).songs.getSuggestions(id, limit), 'Failed to fetch suggestions');
 
 export const getRelatedSongs = (params: PaginationInput & { by?: 'artist' | 'actor'; opts: ServiceOptions }) =>
