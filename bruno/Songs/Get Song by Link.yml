@@ -1,8 +1,10 @@
 info:
     name: Get Song by Link
     type: http
-    seq: 3
-
+    seq: 2
+    description: Resolve song by provider link
+    tags:
+        - songs
 http:
     method: GET
     url: '{{baseUrl}}/api/songs/resolve?link=https://www.jiosaavn.com/song/tum-hi-ho/EToxUyFpcwQ&provider={{provider}}'
@@ -10,13 +12,32 @@ http:
         - name: link
           value: https://www.jiosaavn.com/song/tum-hi-ho/EToxUyFpcwQ
           type: query
+          description: Full provider URL for the target resource (alternative to `url`).
         - name: provider
           value: '{{provider}}'
           type: query
-
+          description: Target music provider (`saavn`, `gaana`, `qobuz`, `tidal`). Defaults to `saavn` on the API when omitted.
 settings:
     encodeUrl: true
     timeout: 0
     followRedirects: true
     maxRedirects: 5
     forwardAuthorizationHeader: true
+docs: |
+    # Resolve song by provider link
+
+    `GET /api/songs/resolve`
+
+    **Tags:** `songs`  
+    **Providers:** `saavn`, `gaana`, `qobuz`, `tidal`.
+
+    Resolves a provider track permalink (`link` or `url`) to a unified `Song` model.
+
+    ### Query Parameters
+    - `link`: Full provider URL for the target resource (alternative to `url`).
+    - `provider`: Target music provider (`saavn`, `gaana`, `qobuz`, `tidal`). Defaults to `saavn` on the API when omitted.
+
+    ### Response
+    - **200 OK:** `{ "success": true, "data": ... }`
+    - **400 Bad Request:** `{ "statusCode": 400, "error": "Bad Request", "message": "Request validation failed", "issues": [...], "success": false }`
+    - **404 / 501 / 5xx:** `{ "statusCode": number, "error": string, "message": string, "success": false }`

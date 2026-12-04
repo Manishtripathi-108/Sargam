@@ -30,39 +30,90 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 const browseRoutes: FastifyPluginAsync = async (fastify) => {
     const app = fastify.withTypeProvider<ZodTypeProvider>();
 
-    // GET /api/browse/modules?provider=saavn|gaana|tidal|qobuz
-    app.get('/browse/modules', { schema: { querystring: providerQuery } }, async (req) => {
-        return getBrowseModules({ provider: req.query.provider });
-    });
+    app.get(
+        '/browse/modules',
+        {
+            schema: {
+                querystring: providerQuery,
+                tags: ['browse'],
+                summary: 'Retrieve browse overview modules',
+            },
+        },
+        async (req) => {
+            return getBrowseModules({ provider: req.query.provider });
+        }
+    );
 
-    // GET /api/browse/trending?type=song|album|playlist&language=hindi&limit=10&offset=0&provider=...
-    app.get('/browse/trending', { schema: { querystring: browseTrendingQuery } }, async (req) => {
-        const { type, language, limit, offset, page, provider } = req.query;
-        return getTrending({ type, language, limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/trending',
+        {
+            schema: {
+                querystring: browseTrendingQuery,
+                tags: ['browse'],
+                summary: 'Retrieve trending songs, albums, or playlists',
+            },
+        },
+        async (req) => {
+            const { type, language, limit, offset, page, provider } = req.query;
+            return getTrending({ type, language, limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/charts?limit=10&offset=0&provider=saavn|gaana|qobuz
-    app.get('/browse/charts', { schema: { querystring: paginatedProviderQuery } }, async (req) => {
-        const { limit, offset, page, provider } = req.query;
-        return getCharts({ limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/charts',
+        {
+            schema: {
+                querystring: paginatedProviderQuery,
+                tags: ['browse'],
+                summary: 'Retrieve music charts',
+            },
+        },
+        async (req) => {
+            const { limit, offset, page, provider } = req.query;
+            return getCharts({ limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/new-releases?language=Hindi&limit=10&offset=0&provider=...
-    app.get('/browse/new-releases', { schema: { querystring: browsePaginatedQuery } }, async (req) => {
-        const { language, limit, offset, page, provider } = req.query;
-        return getNewReleases({ language, limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/new-releases',
+        {
+            schema: {
+                querystring: browsePaginatedQuery,
+                tags: ['browse'],
+                summary: 'Retrieve new album releases',
+            },
+        },
+        async (req) => {
+            const { language, limit, offset, page, provider } = req.query;
+            return getNewReleases({ language, limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/albums?language=hindi&limit=10&offset=0&provider=...
-    app.get('/browse/albums', { schema: { querystring: browsePaginatedQuery } }, async (req) => {
-        const { language, limit, offset, page, provider } = req.query;
-        return getBrowseAlbums({ language, limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/albums',
+        {
+            schema: {
+                querystring: browsePaginatedQuery,
+                tags: ['browse'],
+                summary: 'Retrieve browse albums',
+            },
+        },
+        async (req) => {
+            const { language, limit, offset, page, provider } = req.query;
+            return getBrowseAlbums({ language, limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/albums/year/:year?language=hindi&limit=10&offset=0&provider=saavn
     app.get(
         '/browse/albums/year/:year',
-        { schema: { params: yearParam, querystring: albumsByYearQuery } },
+        {
+            schema: {
+                params: yearParam,
+                querystring: albumsByYearQuery,
+                tags: ['browse'],
+                summary: 'Retrieve top albums by release year',
+            },
+        },
         async (req) => {
             const { year } = req.params;
             const { language, limit, offset, page, provider } = req.query;
@@ -70,41 +121,93 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
         }
     );
 
-    // GET /api/browse/featured-playlists?limit=10&offset=0&provider=...
-    app.get('/browse/featured-playlists', { schema: { querystring: paginatedProviderQuery } }, async (req) => {
-        const { limit, offset, page, provider } = req.query;
-        return getFeaturedPlaylists({ limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/featured-playlists',
+        {
+            schema: {
+                querystring: paginatedProviderQuery,
+                tags: ['browse'],
+                summary: 'Retrieve featured playlists',
+            },
+        },
+        async (req) => {
+            const { limit, offset, page, provider } = req.query;
+            return getFeaturedPlaylists({ limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/genres?limit=10&offset=0&provider=...
-    app.get('/browse/genres', { schema: { querystring: paginatedProviderQuery } }, async (req) => {
-        const { limit, offset, page, provider } = req.query;
-        return getGenres({ limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/genres',
+        {
+            schema: {
+                querystring: paginatedProviderQuery,
+                tags: ['browse'],
+                summary: 'Retrieve browse genres',
+            },
+        },
+        async (req) => {
+            const { limit, offset, page, provider } = req.query;
+            return getGenres({ limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/genres/:id?limit=10&offset=0&provider=saavn|tidal|qobuz
-    app.get('/browse/genres/:id', { schema: { params: idParam, querystring: paginatedProviderQuery } }, async (req) => {
-        const { id } = req.params;
-        const { limit, offset, page, provider } = req.query;
-        return getGenreById({ id, limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/genres/:id',
+        {
+            schema: {
+                params: idParam,
+                querystring: paginatedProviderQuery,
+                tags: ['browse'],
+                summary: 'Retrieve genre details by ID',
+            },
+        },
+        async (req) => {
+            const { id } = req.params;
+            const { limit, offset, page, provider } = req.query;
+            return getGenreById({ id, limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/moods?limit=10&offset=0&provider=saavn|tidal
-    app.get('/browse/moods', { schema: { querystring: paginatedProviderQuery } }, async (req) => {
-        const { limit, offset, page, provider } = req.query;
-        return getMoods({ limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/moods',
+        {
+            schema: {
+                querystring: paginatedProviderQuery,
+                tags: ['browse'],
+                summary: 'Retrieve browse moods',
+            },
+        },
+        async (req) => {
+            const { limit, offset, page, provider } = req.query;
+            return getMoods({ limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/stations?limit=10&offset=0&provider=saavn|gaana
-    app.get('/browse/stations', { schema: { querystring: paginatedProviderQuery } }, async (req) => {
-        const { limit, offset, page, provider } = req.query;
-        return getStations({ limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/stations',
+        {
+            schema: {
+                querystring: paginatedProviderQuery,
+                tags: ['browse'],
+                summary: 'Retrieve radio stations',
+            },
+        },
+        async (req) => {
+            const { limit, offset, page, provider } = req.query;
+            return getStations({ limit, offset, page, opts: { provider } });
+        }
+    );
 
-    // GET /api/browse/stations/:id/songs?language=hindi&limit=10&provider=saavn
     app.get(
         '/browse/stations/:id/songs',
-        { schema: { params: idParam, querystring: stationSongsQuery } },
+        {
+            schema: {
+                params: idParam,
+                querystring: stationSongsQuery,
+                tags: ['browse'],
+                summary: 'Retrieve radio station songs',
+            },
+        },
         async (req) => {
             const { id } = req.params;
             const { language, limit, provider } = req.query;
@@ -112,16 +215,34 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
         }
     );
 
-    // GET /api/browse/top-searches?provider=saavn
-    app.get('/browse/top-searches', { schema: { querystring: providerQuery } }, async (req) => {
-        return getTopSearches({ provider: req.query.provider });
-    });
+    app.get(
+        '/browse/top-searches',
+        {
+            schema: {
+                querystring: providerQuery,
+                tags: ['browse'],
+                summary: 'Retrieve top trending search terms',
+            },
+        },
+        async (req) => {
+            return getTopSearches({ provider: req.query.provider });
+        }
+    );
 
-    // GET /api/browse/shows?limit=10&offset=0&provider=saavn
-    app.get('/browse/shows', { schema: { querystring: paginatedProviderQuery } }, async (req) => {
-        const { limit, offset, page, provider } = req.query;
-        return getTopShows({ limit, offset, page, opts: { provider } });
-    });
+    app.get(
+        '/browse/shows',
+        {
+            schema: {
+                querystring: paginatedProviderQuery,
+                tags: ['browse'],
+                summary: 'Retrieve top shows and podcasts',
+            },
+        },
+        async (req) => {
+            const { limit, offset, page, provider } = req.query;
+            return getTopShows({ limit, offset, page, opts: { provider } });
+        }
+    );
 };
 
 export default browseRoutes;

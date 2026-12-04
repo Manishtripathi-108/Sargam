@@ -9,7 +9,16 @@ import songsRoutes from './songs.routes';
 import type { FastifyPluginAsync } from 'fastify';
 
 const apiRoutes: FastifyPluginAsync = async (app) => {
-    app.get('/', async () => ({ message: 'Welcome to sargam!' }));
+    app.get(
+        '/',
+        {
+            schema: {
+                tags: ['health'],
+                summary: 'API health check',
+            },
+        },
+        async () => ({ message: 'Welcome to sargam!' })
+    );
     await app.register(resolveRoutes);
     await app.register(searchRoutes);
     await app.register(songsRoutes);

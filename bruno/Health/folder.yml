@@ -1,0 +1,14 @@
+info:
+    name: Health
+    type: folder
+    seq: 1
+    description: Service health and connectivity check.
+    tags:
+        - health
+docs: |
+    # Health
+
+    Endpoints for verifying that the Sargam Fastify API server is running and responsive.
+
+    - **Prefix:** `/api`
+    - **Response envelope:** Wrapped as `{ "success": true, "data": { "message": "Welcome to sargam!" } }`
