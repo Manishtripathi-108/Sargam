@@ -1,3 +1,4 @@
+import { env } from '../../config/env';
 import type { QobuzLoginResponse, QobuzUser, QobuzUserCredentials } from '../../types/qobuz';
 import { AppError, assertData } from '../../utils/error.utils';
 import { qobuzClient } from './qobuz.client';
@@ -33,8 +34,8 @@ export const getUserAuthToken = (): string | null => userSession.userAuthToken;
  * Initialize authentication from environment variables (token or email/password).
  */
 export async function initFromEnv(): Promise<boolean> {
-    const envToken = process.env.QOBUZ_USER_AUTH_TOKEN;
-    const envUserId = process.env.QOBUZ_USER_ID;
+    const envToken = env.QOBUZ_USER_AUTH_TOKEN;
+    const envUserId = env.QOBUZ_USER_ID;
 
     if (envToken && envUserId) {
         userSession = {
@@ -48,8 +49,8 @@ export async function initFromEnv(): Promise<boolean> {
         return true;
     }
 
-    const email = process.env.QOBUZ_EMAIL;
-    const password = process.env.QOBUZ_PASSWORD;
+    const email = env.QOBUZ_EMAIL;
+    const password = env.QOBUZ_PASSWORD;
 
     if (email && password) {
         try {

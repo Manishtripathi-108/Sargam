@@ -1,17 +1,17 @@
+import { env } from '../config/env';
 import { getBrowserHeaders } from '../constants/user-agents.constants';
 import axios, {
+    isAxiosError,
     type AxiosInstance,
     type AxiosResponse,
     type InternalAxiosRequestConfig,
     type RawAxiosRequestHeaders,
 } from 'axios';
 
-const DEFAULT_TIMEOUT_MS = 10_000;
-
 export type HttpClientOptions = {
-    /** Base URL for all requests made by this client */
-    baseURL: string;
-    /** Request timeout in milliseconds (default: 10,000 ms) */
+    /** Base URL for all requests made by this client (omit when passing absolute URLs per request) */
+    baseURL?: string;
+    /** Request timeout in milliseconds (defaults to `env.HTTP_TIMEOUT_MS`) */
     timeout?: number;
     /** Default headers applied to every request */
     headers?: RawAxiosRequestHeaders;
@@ -40,6 +40,10 @@ export type HttpClientOptions = {
      */
     onResponseError?: (error: unknown) => unknown;
 };
+
+export function isHttpTimeoutError(error: unknown): boolean {
+    return isAxiosError(error) && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT');
+}
 
 /**
  * Safely merges default query parameters onto an outgoing Axios request config
@@ -79,7 +83,7 @@ export function mergeRequestParams(config: InternalAxiosRequestConfig, defaults:
  */
 export function createHttpClient({
     baseURL,
-    timeout = DEFAULT_TIMEOUT_MS,
+    timeout = env.HTTP_TIMEOUT_MS,
     headers,
     params,
     browserHeaders = true,
@@ -90,6 +94,10 @@ export function createHttpClient({
     const client = axios.create({
         baseURL,
         timeout,
+        timeoutErrorMessage: `Upstream HTTP request timed out after ${timeout}ms`,
+        transitional: {
+            clarifyTimeoutError: true,
+        },
         headers,
         params,
     });

@@ -1,6 +1,15 @@
+import { env } from '../../config/env';
 import { AppError } from '../../utils/error.utils';
+import { createHttpClient, isHttpTimeoutError } from '../../utils/http.utils';
 import TIDAL_ROUTES from './tidal.routes';
-import axios, { type AxiosError } from 'axios';
+import type { AxiosError } from 'axios';
+
+const tidalAuthClient = createHttpClient({
+    browserHeaders: false,
+    headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+    },
+});
 
 let cachedToken: { accessToken: string; expiresAt: number } | null = null;
 let refreshPromise: Promise<string> | null = null;
@@ -8,8 +17,8 @@ let refreshPromise: Promise<string> | null = null;
 const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
 
 const getConfig = () => {
-    const clientId = process.env.TIDAL_CLIENT_ID;
-    const clientSecret = process.env.TIDAL_CLIENT_SECRET;
+    const clientId = env.TIDAL_CLIENT_ID;
+    const clientSecret = env.TIDAL_CLIENT_SECRET;
 
     if (!clientId || !clientSecret) {
         throw new AppError('[Tidal] Missing TIDAL_CLIENT_ID or TIDAL_CLIENT_SECRET environment configuration', 503);
@@ -27,11 +36,7 @@ async function fetchAccessToken(): Promise<string> {
     const now = Date.now();
 
     try {
-        const response = await axios.post(TIDAL_ROUTES.AUTH, 'grant_type=client_credentials', {
-            timeout: 10_000,
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
+        const response = await tidalAuthClient.post(TIDAL_ROUTES.AUTH, 'grant_type=client_credentials', {
             auth: {
                 username: clientId,
                 password: clientSecret,
@@ -52,6 +57,9 @@ async function fetchAccessToken(): Promise<string> {
         return access_token;
     } catch (err: unknown) {
         resetToken();
+        if (isHttpTimeoutError(err)) {
+            throw new AppError('[Tidal] Authentication request timed out', 504);
+        }
         const axiosErr = err as AxiosError<{
             error?: string;
             error_description?: string;

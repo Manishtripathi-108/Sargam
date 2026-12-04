@@ -1,6 +1,12 @@
+import { env } from '../../config/env';
 import type { QobuzAppCredentials } from '../../types/qobuz';
-import axios from 'axios';
+import { createHttpClient } from '../../utils/http.utils';
 import crypto from 'node:crypto';
+
+const extractorClient = createHttpClient({
+    browserHeaders: false,
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+});
 
 // Cached credentials and in-flight extraction promise
 let cachedCredentials: QobuzAppCredentials | null = null;
@@ -27,10 +33,7 @@ async function extractAppCredentials(): Promise<QobuzAppCredentials | null> {
     extractionPromise = (async () => {
         try {
             // Fetch login page to get bundle URL
-            const loginRes = await axios.get<string>('https://play.qobuz.com/login', {
-                timeout: 10_000,
-                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-            });
+            const loginRes = await extractorClient.get<string>('https://play.qobuz.com/login');
 
             const bundleMatch = BUNDLE_URL_REGEX.exec(loginRes.data);
             if (!bundleMatch) {
@@ -39,10 +42,7 @@ async function extractAppCredentials(): Promise<QobuzAppCredentials | null> {
             }
 
             // Fetch bundle.js
-            const bundleRes = await axios.get<string>(`https://play.qobuz.com${bundleMatch[1]}`, {
-                timeout: 10_000,
-                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-            });
+            const bundleRes = await extractorClient.get<string>(`https://play.qobuz.com${bundleMatch[1]}`);
             const bundle = bundleRes.data;
 
             // Extract app ID
@@ -147,8 +147,7 @@ async function validateSecret(appId: string, secret: string): Promise<boolean> {
         const rawSig = `trackgetFileUrlformat_id${formatId}intentstreamtrack_id${trackId}${timestamp}${secret}`;
         const signature = crypto.createHash('md5').update(rawSig).digest('hex');
 
-        const res = await axios.get('https://www.qobuz.com/api.json/0.2/track/getFileUrl', {
-            timeout: 10_000,
+        const res = await extractorClient.get('https://www.qobuz.com/api.json/0.2/track/getFileUrl', {
             params: {
                 format_id: formatId,
                 intent: 'stream',
@@ -158,7 +157,6 @@ async function validateSecret(appId: string, secret: string): Promise<boolean> {
             },
             headers: {
                 'X-App-Id': appId,
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             },
             validateStatus: () => true,
         });
@@ -174,8 +172,8 @@ async function validateSecret(appId: string, secret: string): Promise<boolean> {
  * Get cached credentials or extract new ones
  */
 export async function getAppCredentials(): Promise<QobuzAppCredentials | null> {
-    const envAppId = process.env.QOBUZ_APP_ID ?? '798273057';
-    const envAppSecret = process.env.QOBUZ_APP_SECRET;
+    const envAppId = env.QOBUZ_APP_ID;
+    const envAppSecret = env.QOBUZ_APP_SECRET;
 
     // If both are provided via env, use them
     if (envAppId && envAppSecret) {

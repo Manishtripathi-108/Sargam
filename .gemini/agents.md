@@ -1,11 +1,11 @@
-# Sargam — Agent Instructions
+# Sargam - Agent Instructions
 
 > Music streaming aggregation API built with **Fastify 5 + TypeScript + Zod**.
 > Proxies Saavn, Gaana, Qobuz, and Tidal into a unified response format.
 
 ---
 
-## Architecture — The Flow (never break this)
+## Architecture - The Flow (never break this)
 
 ```
 Request → Route → Service → Provider → External API
@@ -28,16 +28,16 @@ Request → Route → Service → Provider → External API
 
 ---
 
-## Constraints — Rules that must NEVER be broken
+## Constraints - Rules that must NEVER be broken
 
 ### 1. Provider Pattern
 
 - Every music provider lives in `src/providers/{name}/` with this structure:
-    - `{name}.provider.ts` — single aggregation export object
-    - `{name}.client.ts` — Axios instance + interceptors
-    - `{name}.routes.ts` — API endpoint constants (as `const` object)
-    - `{name}.mapper.ts` (if applicable) — maps raw API response → core models
-    - `{name}.search.ts`, `{name}.songs.ts`, `{name}.albums.ts`, `{name}.artists.ts`, `{name}.playlists.ts` — domain modules
+    - `{name}.provider.ts` - single aggregation export object
+    - `{name}.client.ts` - Axios instance + interceptors
+    - `{name}.routes.ts` - API endpoint constants (as `const` object)
+    - `{name}.mapper.ts` (if applicable) - maps raw API response → core models
+    - `{name}.search.ts`, `{name}.songs.ts`, `{name}.albums.ts`, `{name}.artists.ts`, `{name}.playlists.ts` - domain modules
 - The providers root `src/providers/index.ts` acts as the registry and single entry point exporting `resolveProvider()`, `providerRegistry`, and `ServiceOptions`.
 - Provider objects **must** expose: `{ search, songs, albums, artists, playlists }` (minimum)
 - Adding a provider = add to `providerEnum` in `src/validators/common.validators.ts` AND to `providerRegistry` in `src/providers/index.ts`
@@ -55,13 +55,13 @@ Request → Route → Service → Provider → External API
 
 - Use **Zod schemas** for all route input validation via `fastify-type-provider-zod`
 - All validators live in `src/validators/common.validators.ts`
-- Compose schemas using `.extend()` and `.shape` spread — don't duplicate
+- Compose schemas using `.extend()` and `.shape` spread - don't duplicate
 - Type exports derive from schemas: `z.infer<typeof schema>`
 
 ### 4. Error Handling
 
 - Use `AppError` from `src/utils/error.utils.ts` for all thrown errors
-- Use `executeProvider()` / `wrapError()` in services — it re-throws `AppError` and `AxiosError`, wraps unexpected errors
+- Use `executeProvider()` / `wrapError()` in services - it re-throws `AppError` and `AxiosError`, wraps unexpected errors
 - Use `assertData()` for null/empty checks
 - The global error handler in `src/plugins/error-handler.ts` handles: Zod validation → AppError → Axios (504 on timeout) → generic (redacting 500 internal details in prod)
 - **Never** swallow errors silently. Always log or re-throw
@@ -69,34 +69,34 @@ Request → Route → Service → Provider → External API
 ### 5. Response Envelope
 
 - The `success` plugin automatically wraps all 2xx JSON responses in a uniform `{ success: true, data: T }` envelope
-- **Never** manually add `success` to route return values — the plugin handles it
+- **Never** manually add `success` to route return values - the plugin handles it
 - Error responses follow: `{ statusCode, error, message, success: false }` (and pass through unwrapped)
 
 ### 6. Type Safety
 
-- `strict: true` in tsconfig — **never disable**
-- `noImplicitAny: true` — **never disable**
-- Use `type` imports (`import type { ... }`) — enforced by ESLint
-- No `any` — `@typescript-eslint/no-explicit-any: error`
+- `strict: true` in tsconfig - **never disable**
+- `noImplicitAny: true` - **never disable**
+- Use `type` imports (`import type { ... }`) - enforced by ESLint
+- No `any` - `@typescript-eslint/no-explicit-any: error`
 - All streaming providers in `src/providers/index.ts` must satisfy `MusicProvider` (`src/providers/provider.types.ts`)
 
 ### 7. Module System
 
 - ESM only (`"type": "module"` in package.json, `"module": "ESNext"`, `"moduleResolution": "Bundler"` in tsconfig)
-- Extensionless relative imports in TypeScript source — bundled to ESM by `tsdown` (`npm run build`)
+- Extensionless relative imports in TypeScript source - bundled to ESM by `tsdown` (`npm run build`)
 - **Never** use `require()` or CommonJS
 - **Never** append `.js` extensions to TypeScript imports
 
 ### 8. Authentication
 
-- JWT via `@fastify/jwt` — secret from `JWT_SECRET` env var
+- JWT via `@fastify/jwt` - secret from `JWT_SECRET` env var
 - Token expiry: 15 minutes (sign config)
 
 ### 9. Secrets & Decryption
 
 - `src/utils/decrypt.utils.ts` handles Gaana AES-128-CBC and Saavn DES-ECB decryption
 - **Never** log decryption keys, secrets, or tokens
-- **Never** commit `.env` — only `.env.example`
+- **Never** commit `.env` - only `.env.example`
 
 ### 11. Logging
 
@@ -109,7 +109,7 @@ Request → Route → Service → Provider → External API
 ### 12. Testing
 
 - **Bruno** for API testing (collection in `bruno/` directory)
-- No unit test framework configured — use Bruno collections for endpoint validation
+- No unit test framework configured - use Bruno collections for endpoint validation
 - Environments: `local` (localhost:3000), `production`
 
 ---
@@ -124,7 +124,7 @@ Request → Route → Service → Provider → External API
 
 ---
 
-## Adding a New Feature — Checklist
+## Adding a New Feature - Checklist
 
 ### New Provider
 
@@ -147,7 +147,7 @@ Request → Route → Service → Provider → External API
 ### New Utility
 
 1. Add to `src/utils/` with `{name}.utils.ts` naming and re-export from `src/utils/index.ts`
-2. Pure functions only — no side effects
+2. Pure functions only - no side effects
 3. Add JSDoc with `@example`
 
 ---
@@ -181,20 +181,20 @@ Request → Route → Service → Provider → External API
 
 ## Performance Guidelines
 
-- Provider clients are built with `createHttpClient()` (`src/utils/http.utils.ts`) — handles timeouts, browser-header rotation, and auth/param hooks
-- Pagination is normalized via `normalizePagination()` — always use it
-- Image URLs are upgraded to HTTPS via `upgradeToHttps()` — always use it
+- Provider clients are built with `createHttpClient()` (`src/utils/http.utils.ts`) - handles timeouts, browser-header rotation, and auth/param hooks
+- Pagination is normalized via `normalizePagination()` - always use it
+- Image URLs are upgraded to HTTPS via `upgradeToHttps()` - always use it
 - User agents and browser headers are randomized per request automatically via `createHttpClient()`
 
 ---
 
 ## What NOT to do
 
-- ❌ Don't add business logic to routes — delegate to services
-- ❌ Don't call external APIs from services — delegate to providers
+- ❌ Don't add business logic to routes - delegate to services
+- ❌ Don't call external APIs from services - delegate to providers
 - ❌ Don't create new Axios instances outside provider clients
-- ❌ Don't use `console.log` — use Fastify's Pino logger (`app.log` / `req.log`)
-- ❌ Don't add `success` field manually — the plugin handles it
+- ❌ Don't use `console.log` - use Fastify's Pino logger (`app.log` / `req.log`)
+- ❌ Don't add `success` field manually - the plugin handles it
 - ❌ Don't use CommonJS (`require`, `module.exports`)
 - ❌ Don't skip Zod validation on routes
 - ❌ Don't commit `.env` or log secrets

@@ -1,5 +1,6 @@
-import { isDev } from '../utils/environment.utils';
+import { isDev } from '../config/env';
 import { AppError } from '../utils/error.utils';
+import { isHttpTimeoutError } from '../utils/http.utils';
 import { isAxiosError } from 'axios';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodFastifySchemaValidationError } from 'fastify-type-provider-zod';
@@ -85,7 +86,7 @@ const registerErrorHandler = async (app: FastifyInstance) => {
 
         // Handle upstream Axios errors
         if (isAxiosError(err)) {
-            const isTimeout = err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT';
+            const isTimeout = isHttpTimeoutError(err);
             const statusCode = isTimeout ? 504 : (err.response?.status ?? 502);
             const statusMessage = http.STATUS_CODES[statusCode] ?? 'Bad Gateway';
 

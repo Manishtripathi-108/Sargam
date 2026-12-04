@@ -1,6 +1,7 @@
 import type { SongLyrics, StreamItem, StreamQuality } from '../../types/core/song.model';
 import type { QobuzFileUrlResponse, QobuzQuality, QobuzStreamResponse, QobuzTrack } from '../../types/qobuz';
 import { AppError, assertData } from '../../utils/error.utils';
+import { createHttpClient } from '../../utils/http.utils';
 import { normalizeSampleRateHz } from '../../utils/stream.utils';
 import { extractId } from '../../utils/url.utils';
 import type { PaginationInput } from '../provider.types';
@@ -9,8 +10,9 @@ import { generateRequestSignature, getAuthHeaders } from './qobuz.auth';
 import { qobuzClient } from './qobuz.client';
 import { getAppCredentials } from './qobuz.extractor';
 import QOBUZ_ROUTES from './qobuz.routes';
-import axios from 'axios';
 import crypto from 'node:crypto';
+
+const fallbackStreamClient = createHttpClient({ browserHeaders: false });
 
 const QUALITY_TO_QOBUZ: Record<StreamQuality, QobuzQuality> = {
     very_low: '5',
@@ -182,9 +184,8 @@ export async function getStreamUrl(
                     ? { track_id: trackId, quality: qobuzQuality }
                     : { trackId, quality: qobuzQuality };
 
-            const res = await axios.get<QobuzStreamResponse>(api.url, {
+            const res = await fallbackStreamClient.get<QobuzStreamResponse>(api.url, {
                 params,
-                timeout: 15_000,
             });
 
             if (res.data?.url) {

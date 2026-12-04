@@ -1,5 +1,6 @@
+import { env } from '../../config/env';
 import { AppError } from '../../utils/error.utils';
-import { createHttpClient, mergeRequestParams } from '../../utils/http.utils';
+import { createHttpClient, isHttpTimeoutError, mergeRequestParams } from '../../utils/http.utils';
 import { getAccessToken, resetToken } from './tidal.auth';
 import TIDAL_ROUTES from './tidal.routes';
 import type { AxiosError } from 'axios';
@@ -12,9 +13,9 @@ type TidalErrorResponse = {
     error_description?: string;
 };
 
-export const getCountryCode = () => process.env.TIDAL_COUNTRY_CODE || 'US';
+export const getCountryCode = () => env.TIDAL_COUNTRY_CODE;
 
-export const isTidalConfigured = () => Boolean(process.env.TIDAL_CLIENT_ID && process.env.TIDAL_CLIENT_SECRET);
+export const isTidalConfigured = () => Boolean(env.TIDAL_CLIENT_ID && env.TIDAL_CLIENT_SECRET);
 
 export const resetTidalClient = () => {
     resetToken();
@@ -74,8 +75,8 @@ export const tidalClient = createHttpClient({
             }
         }
 
-        if (axiosErr.code === 'ECONNABORTED') {
-            throw new AppError('[Tidal] Request timeout', 408);
+        if (isHttpTimeoutError(axiosErr)) {
+            throw new AppError('[Tidal] Upstream request timed out', 504);
         }
 
         throw new AppError(`[Tidal] Connection error: ${axiosErr.message}`, 500);
