@@ -12,7 +12,7 @@ http:
         - name: link
           value: https://www.jiosaavn.com/album/bhediya/wSM2AOubajk_
           type: query
-          description: Full provider URL for the target resource (alternative to `url`).
+          description: Full provider URL for the target resource.
         - name: provider
           value: '{{provider}}'
           type: query
@@ -31,10 +31,10 @@ docs: |
     **Tags:** `albums`  
     **Providers:** `saavn`, `gaana`, `qobuz`, `tidal`.
 
-    Resolves an album permalink (`link` or `url`) to the unified `Album` object including tracks.
+    Resolves an album permalink to the unified `Album` object including tracks.
 
     ### Query Parameters
-    - `link`: Full provider URL for the target resource (alternative to `url`).
+    - `link`: Full provider URL for the target resource.
     - `provider`: Target music provider (`saavn`, `gaana`, `qobuz`, `tidal`). Defaults to `saavn` on the API when omitted.
 
     ### Response

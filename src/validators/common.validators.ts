@@ -230,47 +230,23 @@ export const songRelatedByEnum = z.enum(['artist', 'actor']);
  */
 export const idParam = z.object({ id: nonEmptyString('ID required') });
 
-const linkInputFields = {
-    link: nonEmptyString('Link must not be empty').optional(),
-    url: nonEmptyString('URL must not be empty').optional(),
+const linkField = {
+    link: nonEmptyString('Link is required'),
 };
 
-const createLinkQuery = <T extends z.ZodRawShape>(extra: T) =>
-    z
-        .object({
-            ...extra,
-            ...linkInputFields,
-        })
-        .refine(
-            (v) => {
-                const parsed = v as { link?: string; url?: string };
-                return Boolean(parsed.link || parsed.url);
-            },
-            {
-                message: 'Either link or url query parameter is required',
-                path: ['link'],
-            }
-        )
-        .transform((value) => {
-            const { link, url, ...rest } = value as z.output<z.ZodObject<T>> & {
-                link?: string;
-                url?: string;
-            };
-            return {
-                ...(rest as Omit<z.output<z.ZodObject<T>>, 'link' | 'url'>),
-                link: (link ?? url)!,
-            };
-        });
+/**
+ * Link query parameter with provider.
+ */
+export const linkQuery = z.object({
+    ...linkField,
+    ...providerField,
+});
 
 /**
- * Link query parameter with provider (accepts `link` or `url`, normalized to `link`).
+ * Universal link resolver query (auto-detects provider/type if omitted).
  */
-export const linkQuery = createLinkQuery(providerField);
-
-/**
- * Universal link resolver query (auto-detects provider/type if omitted, normalized to `link`).
- */
-export const resolveQuery = createLinkQuery({
+export const resolveQuery = z.object({
+    ...linkField,
     provider: providerEnum.optional(),
     type: resolveEntityEnum.optional(),
 });

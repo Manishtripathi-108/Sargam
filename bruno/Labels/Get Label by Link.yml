@@ -12,7 +12,7 @@ http:
         - name: link
           value: https://www.jiosaavn.com/label/t-series-albums/6DLuXO3VoTo_
           type: query
-          description: Full provider URL for the target resource (alternative to `url`).
+          description: Full provider URL for the target resource.
         - name: provider
           value: '{{provider}}'
           type: query
@@ -31,10 +31,10 @@ docs: |
     **Tags:** `labels`  
     **Providers:** `saavn`, `qobuz`. (`gaana` and `tidal` return `501`.)
 
-    Resolves a provider label permalink (`link` or `url`) to label details.
+    Resolves a provider label permalink to label details.
 
     ### Query Parameters
-    - `link`: Full provider URL for the target resource (alternative to `url`).
+    - `link`: Full provider URL for the target resource.
     - `provider`: Target music provider (`saavn`, `gaana`, `qobuz`, `tidal`). Defaults to `saavn` on the API when omitted.
 
     ### Response

@@ -12,7 +12,7 @@ http:
         - name: link
           value: https://www.jiosaavn.com/artist/arijit-singh-songs/LlRWpHzy3Hk_
           type: query
-          description: Full provider URL for the target resource (alternative to `url`).
+          description: Full provider URL for the target resource.
         - name: provider
           value: '{{provider}}'
           type: query
@@ -31,10 +31,10 @@ docs: |
     **Tags:** `artists`  
     **Providers:** `saavn`, `gaana`, `qobuz`, `tidal`.
 
-    Resolves a provider artist URL (`link` or `url`) to the unified `Artist` profile.
+    Resolves a provider artist URL to the unified `Artist` profile.
 
     ### Query Parameters
-    - `link`: Full provider URL for the target resource (alternative to `url`).
+    - `link`: Full provider URL for the target resource.
     - `provider`: Target music provider (`saavn`, `gaana`, `qobuz`, `tidal`). Defaults to `saavn` on the API when omitted.
 
     ### Response

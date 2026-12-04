@@ -12,7 +12,7 @@ http:
         - name: link
           value: https://www.jiosaavn.com/song/tum-hi-ho/EToxUyFpcwQ
           type: query
-          description: Full provider URL for the target resource (alternative to `url`).
+          description: Full provider URL for the target resource.
         - name: provider
           value: '{{provider}}'
           type: query
@@ -37,10 +37,10 @@ docs: |
     **Tags:** `resolve`  
     **Providers:** All (`saavn`, `gaana`, `qobuz`, `tidal`). Auto-detected from URL when `provider` is omitted.
 
-    Accepts `link` or `url` (at least one required). Automatically infers the provider and entity (`song`, `album`, `artist`, `playlist`, or `label`) and returns the unified core model.
+    Accepts `link` (required). Automatically infers the provider and entity (`song`, `album`, `artist`, `playlist`, or `label`) and returns the unified core model.
 
     ### Query Parameters
-    - `link`: Full provider URL for the target resource (alternative to `url`).
+    - `link`: Full provider URL for the target resource.
     - `provider` *(optional, disabled by default)*: Optional provider override (`saavn`, `gaana`, `qobuz`, `tidal`). Auto-detected from URL if omitted.
     - `type` *(optional, disabled by default)*: Optional entity type override (`song`, `album`, `artist`, `playlist`, `label`). Auto-detected from URL if omitted.
 
