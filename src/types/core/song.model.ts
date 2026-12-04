@@ -1,4 +1,4 @@
-import type { Provider } from '../../validators/common.validators';
+import type { Provider, StreamQuality } from '../../validators/common.validators';
 import type { Prettify } from '../helper.types';
 import type { AlbumBase } from './album.model';
 import type { ArtistBase } from './artist.model';
@@ -8,7 +8,7 @@ export type QualityTag = 'STANDARD' | 'HIGH' | 'LOSSLESS' | 'HI_RES' | 'HIRES_LO
 
 export type AudioMode = 'DOLBY_ATMOS' | 'SPATIAL_AUDIO' | '360_REALITY_AUDIO';
 
-export type StreamQuality = 'very_low' | 'low' | 'medium' | 'high' | 'lossless' | 'hi_res';
+export type { StreamQuality };
 
 /**
  * Internal map of decrypted/resolved audio stream URLs keyed by quality tier.

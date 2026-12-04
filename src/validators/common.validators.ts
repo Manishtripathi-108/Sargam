@@ -1,101 +1,126 @@
 import { z } from 'zod';
 
-/**
- * Non-empty string validation
- */
-export const nonEmptyString = (msg = 'Required') => z.string(msg).trim().min(1, msg);
+// ------------------------------- Primitives ------------------------------- //
 
 const DEFAULT_PAGINATION_LIMIT = 10;
 const MAX_PAGINATION_LIMIT = 100;
 const DEFAULT_PAGINATION_OFFSET = 0;
+const MIN_RELEASE_YEAR = 1900;
+const MAX_RELEASE_YEAR = 2100;
+const DEFAULT_BROWSE_LANGUAGE = 'hindi';
+const MAX_BATCH_IDS = 50;
 
 /**
- * Positive integer with configurable constraints
+ * Non-empty trimmed string validation.
  */
-export const positiveInt = (min = 1, max: number = Number.MAX_SAFE_INTEGER) =>
-    z.coerce.number().int().min(min).max(max).refine(Number.isSafeInteger, 'Must be a safe integer');
+export const nonEmptyString = (msg = 'Required') => z.string(msg).trim().min(1, msg);
 
 /**
- * Supported streaming provider enum
+ * Preprocesses numeric query/param inputs safely so empty strings, `null`,
+ * booleans, arrays, and objects are rejected rather than coerced to `0` or `1`.
+ */
+const preprocessNumber = (value: unknown): unknown => {
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? Number(trimmed) : Number.NaN;
+    }
+    return Number.NaN;
+};
+
+const safeInt = (min: number, max: number = Number.MAX_SAFE_INTEGER) =>
+    z.preprocess(
+        preprocessNumber,
+        z
+            .number({
+                error: (issue) => (issue.code === 'invalid_type' ? 'Expected a valid integer' : undefined),
+            })
+            .int()
+            .min(min)
+            .max(max)
+            .refine(Number.isSafeInteger, 'Must be a safe integer')
+    );
+
+/**
+ * Positive safe integer (`>= 1`) with configurable bounds.
+ */
+export const positiveInt = (min = 1, max: number = Number.MAX_SAFE_INTEGER) => safeInt(Math.max(1, min), max);
+
+/**
+ * Non-negative safe integer (`>= 0`) with configurable upper bound.
+ */
+export const nonNegativeInt = (max: number = Number.MAX_SAFE_INTEGER) => safeInt(0, max);
+
+/**
+ * Shared language filter validation.
+ */
+export const languageSchema = nonEmptyString('Language must not be empty');
+
+/**
+ * Shared release year validation (`1900`–`2100`).
+ */
+export const yearSchema = positiveInt(MIN_RELEASE_YEAR, MAX_RELEASE_YEAR);
+
+// ------------------------------- Providers -------------------------------- //
+
+/**
+ * Supported streaming provider enum.
  */
 export const providerEnum = z.enum(['saavn', 'gaana', 'qobuz', 'tidal']);
 
 /**
- * Stream quality tier enum
+ * Stream quality tier enum.
  */
 export const streamQualityEnum = z.enum(['very_low', 'low', 'medium', 'high', 'lossless', 'hi_res']);
 
 /**
- * Search type enum
+ * Shared provider query field shape with default (`saavn`).
  */
-export const searchTypeEnum = z.enum(['song', 'album', 'artist', 'playlist', 'all']);
+export const providerField = {
+    provider: providerEnum.default('saavn'),
+};
 
 /**
- * Supported link entity type enum for resolver
+ * Provider query parameter schema with default.
  */
-export const resolveEntityEnum = z.enum(['song', 'album', 'artist', 'playlist', 'label']);
+export const providerQuery = z.object(providerField);
+
+// ------------------------------- Pagination ------------------------------- //
+
+const paginationFields = {
+    limit: positiveInt(1, MAX_PAGINATION_LIMIT).default(DEFAULT_PAGINATION_LIMIT),
+    offset: nonNegativeInt().default(DEFAULT_PAGINATION_OFFSET),
+};
+
+const createPaginatedQuery = <T extends z.ZodRawShape = Record<string, never>>(extra?: T) =>
+    z.object(extra ? { ...extra, ...paginationFields } : paginationFields).transform((value) => {
+        const parsed = value as (string extends keyof T ? unknown : z.output<z.ZodObject<T>>) & {
+            limit: number;
+            offset: number;
+        };
+        return {
+            ...parsed,
+            page: Math.floor(parsed.offset / parsed.limit) + 1,
+        };
+    });
 
 /**
- * Browse trending entity filter enum
- */
-export const browseEntityEnum = z.enum(['song', 'album', 'playlist']);
-
-/**
- * Song related relation mode enum
- */
-export const songRelatedByEnum = z.enum(['artist', 'actor']);
-
-/**
- * Sort order enum
+ * Sort order enum.
  */
 export const sortOrderEnum = z.enum(['asc', 'desc']);
 
 /**
- * Sort by enum for artist content
+ * Sort by enum for artist content.
  */
 export const sortByEnum = z.enum(['popularity', 'alphabetical', 'latest']);
 
 /**
- * Generic ID path parameter schema
+ * Pagination query parameters (validated with derived 1-based `page`).
  */
-export const idParam = z.object({ id: nonEmptyString('ID required') });
+export const paginationQuery = createPaginatedQuery();
 
 /**
- * Provider query parameter with default
- */
-export const providerQuery = z.object({
-    provider: providerEnum.default('saavn'),
-});
-
-const paginationFields = {
-    limit: positiveInt(1, MAX_PAGINATION_LIMIT).default(DEFAULT_PAGINATION_LIMIT),
-    offset: positiveInt(0).default(DEFAULT_PAGINATION_OFFSET),
-};
-
-const withPaginationPage = <T extends z.ZodRawShape>(extra: T) =>
-    z
-        .object({
-            ...extra,
-            ...paginationFields,
-        })
-        .transform((value) => {
-            const parsed = value as z.output<z.ZodObject<T>> & { limit: number; offset: number };
-            return {
-                ...parsed,
-                page: Math.floor(parsed.offset / parsed.limit) + 1,
-            };
-        });
-
-/**
- * Pagination query parameters (validated with derived 1-based page)
- */
-export const paginationQuery = z.object(paginationFields).transform((value) => ({
-    ...value,
-    page: Math.floor(value.offset / value.limit) + 1,
-}));
-
-/**
- * Sorting query parameters
+ * Sorting query parameters.
  */
 export const sortingQuery = z.object({
     sortBy: sortByEnum.default('popularity'),
@@ -103,147 +128,229 @@ export const sortingQuery = z.object({
 });
 
 /**
- * Combined list query (pagination + sorting + provider)
+ * Combined list query (pagination + sorting + provider).
  */
-export const listQuery = withPaginationPage({
+export const listQuery = createPaginatedQuery({
     ...sortingQuery.shape,
-    ...providerQuery.shape,
+    ...providerField,
 });
 
 /**
- * Paginated list query with provider
+ * Paginated list query with provider.
  */
-export const paginatedProviderQuery = withPaginationPage({
-    ...providerQuery.shape,
-});
+export const paginatedProviderQuery = createPaginatedQuery(providerField);
+
+// --------------------------------- Search --------------------------------- //
 
 /**
- * Search query base (includes pagination and provider)
+ * Search type enum.
  */
-export const searchQuery = withPaginationPage({
+export const searchTypeEnum = z.enum(['song', 'album', 'artist', 'playlist', 'all']);
+
+/**
+ * Search query schema (includes pagination and provider).
+ */
+export const searchQuery = createPaginatedQuery({
     q: nonEmptyString('Query required'),
-    ...providerQuery.shape,
+    ...providerField,
 });
 
 /**
- * Global search query (includes type filter)
+ * Global search query schema (includes type filter).
  */
-export const globalSearchQuery = withPaginationPage({
+export const globalSearchQuery = createPaginatedQuery({
     q: nonEmptyString('Query required'),
     type: searchTypeEnum.default('all'),
-    ...providerQuery.shape,
+    ...providerField,
 });
 
+// --------------------------------- Browse --------------------------------- //
+
+/**
+ * Browse trending entity filter enum.
+ */
+export const browseEntityEnum = z.enum(['song', 'album', 'playlist']);
+
+/**
+ * Paginated browse query schema (with optional language filter).
+ */
+export const browsePaginatedQuery = createPaginatedQuery({
+    language: languageSchema.optional(),
+    ...providerField,
+});
+
+/**
+ * Browse trending query schema (entity type + optional language + pagination).
+ */
+export const browseTrendingQuery = createPaginatedQuery({
+    type: browseEntityEnum.default('song'),
+    language: languageSchema.optional(),
+    ...providerField,
+});
+
+/**
+ * Release year path parameter schema.
+ */
+export const yearParam = z.object({
+    year: yearSchema,
+});
+
+/**
+ * Top albums by year query schema (optional year override, language, pagination).
+ */
+export const albumsByYearQuery = createPaginatedQuery({
+    year: yearSchema.optional(),
+    language: languageSchema.default(DEFAULT_BROWSE_LANGUAGE),
+    ...providerField,
+});
+
+/**
+ * Radio station tracks query schema.
+ */
+export const stationSongsQuery = z.object({
+    language: languageSchema.default(DEFAULT_BROWSE_LANGUAGE),
+    limit: paginationFields.limit,
+    ...providerField,
+});
+
+// --------------------------------- Music ---------------------------------- //
+
+/**
+ * Supported link entity type enum for resolver.
+ */
+export const resolveEntityEnum = z.enum(['song', 'album', 'artist', 'playlist', 'label']);
+
+/**
+ * Song related relation mode enum.
+ */
+export const songRelatedByEnum = z.enum(['artist', 'actor']);
+
+/**
+ * Generic ID path parameter schema.
+ */
+export const idParam = z.object({ id: nonEmptyString('ID required') });
+
 const linkInputFields = {
-    link: z.string().trim().min(1).optional(),
-    url: z.string().trim().min(1).optional(),
+    link: nonEmptyString('Link must not be empty').optional(),
+    url: nonEmptyString('URL must not be empty').optional(),
 };
 
-const hasLinkOrUrl = (v: { link?: string; url?: string }) => Boolean(v.link || v.url);
-
-const linkRequiredRefinement = {
-    message: 'Either link or url query parameter is required',
-    path: ['link'],
-};
-
-/**
- * Link query parameter with provider (accepts either `link` or `url`, normalized to `link`)
- */
-export const linkQuery = z
-    .object({
-        ...linkInputFields,
-        ...providerQuery.shape,
-    })
-    .refine(hasLinkOrUrl, linkRequiredRefinement)
-    .transform(({ link, url, provider }) => ({
-        link: (link ?? url)!,
-        provider,
-    }));
-
-/**
- * Universal link resolver query (auto-detects provider/type if omitted, normalized to `link`)
- */
-export const resolveQuery = z
-    .object({
-        ...linkInputFields,
-        provider: providerEnum.optional(),
-        type: resolveEntityEnum.optional(),
-    })
-    .refine(hasLinkOrUrl, linkRequiredRefinement)
-    .transform(({ link, url, provider, type }) => ({
-        link: (link ?? url)!,
-        provider,
-        type,
-    }));
+const createLinkQuery = <T extends z.ZodRawShape>(extra: T) =>
+    z
+        .object({
+            ...extra,
+            ...linkInputFields,
+        })
+        .refine(
+            (v) => {
+                const parsed = v as { link?: string; url?: string };
+                return Boolean(parsed.link || parsed.url);
+            },
+            {
+                message: 'Either link or url query parameter is required',
+                path: ['link'],
+            }
+        )
+        .transform((value) => {
+            const { link, url, ...rest } = value as z.output<z.ZodObject<T>> & {
+                link?: string;
+                url?: string;
+            };
+            return {
+                ...(rest as Omit<z.output<z.ZodObject<T>>, 'link' | 'url'>),
+                link: (link ?? url)!,
+            };
+        });
 
 /**
- * Batch comma-separated IDs query with provider
+ * Link query parameter with provider (accepts `link` or `url`, normalized to `link`).
  */
-export const batchIdsQuery = z.object({
-    ids: nonEmptyString('IDs are required')
-        .transform((val) =>
-            val
+export const linkQuery = createLinkQuery(providerField);
+
+/**
+ * Universal link resolver query (auto-detects provider/type if omitted, normalized to `link`).
+ */
+export const resolveQuery = createLinkQuery({
+    provider: providerEnum.optional(),
+    type: resolveEntityEnum.optional(),
+});
+
+/**
+ * Parses and deduplicates comma-separated IDs while preserving order.
+ */
+const parseUniqueBatchIds = (value: string): string[] =>
+    Array.from(
+        new Set(
+            value
                 .split(',')
                 .map((id) => id.trim())
                 .filter(Boolean)
         )
-        .refine((arr) => arr.length > 0 && arr.length <= 50, {
-            message: 'Provide between 1 and 50 comma-separated IDs',
+    );
+
+/**
+ * Batch comma-separated IDs query with provider (explicitly deduplicates IDs, 1–50 items).
+ */
+export const batchIdsQuery = z.object({
+    ids: nonEmptyString('IDs are required')
+        .transform(parseUniqueBatchIds)
+        .refine((arr) => arr.length > 0 && arr.length <= MAX_BATCH_IDS, {
+            message: `Provide between 1 and ${MAX_BATCH_IDS} comma-separated IDs`,
         }),
-    ...providerQuery.shape,
+    ...providerField,
 });
 
 /**
- * Suggestions query (limit + provider)
+ * Suggestions query schema (`limit` + `provider`).
  */
 export const suggestionsQuery = z.object({
     limit: paginationFields.limit,
-    ...providerQuery.shape,
+    ...providerField,
 });
 
 /**
- * Stream query (optional quality + provider)
+ * Stream query schema (optional `quality` + `provider`).
  */
 export const streamQuery = z.object({
     quality: streamQualityEnum.optional(),
-    ...providerQuery.shape,
+    ...providerField,
 });
 
-export const songRelatedQuery = withPaginationPage({
+/**
+ * Related songs query schema (`by` + pagination + `provider`).
+ */
+export const songRelatedQuery = createPaginatedQuery({
     by: songRelatedByEnum.default('artist'),
-    ...providerQuery.shape,
+    ...providerField,
 });
 
-export const browsePaginatedQuery = withPaginationPage({
-    language: z.string().trim().min(1).optional(),
-    ...providerQuery.shape,
-});
+// ------------------------------ Type Exports ------------------------------ //
 
-export const browseTrendingQuery = withPaginationPage({
-    type: browseEntityEnum.default('song'),
-    language: z.string().trim().min(1).optional(),
-    ...providerQuery.shape,
-});
-
-export const yearParam = z.object({
-    year: positiveInt(1900, 2100),
-});
-
-export const albumsByYearQuery = withPaginationPage({
-    year: positiveInt(1900, 2100).optional(),
-    language: z.string().trim().min(1).default('hindi'),
-    ...providerQuery.shape,
-});
-
-export const stationSongsQuery = z.object({
-    language: z.string().trim().min(1).default('hindi'),
-    limit: paginationFields.limit,
-    ...providerQuery.shape,
-});
-
-/* ------------------------------ Type Exports ------------------------------ */
 export type Provider = z.infer<typeof providerEnum>;
+export type StreamQuality = z.infer<typeof streamQualityEnum>;
 export type SearchType = z.infer<typeof searchTypeEnum>;
+export type ResolveEntity = z.infer<typeof resolveEntityEnum>;
+export type BrowseEntity = z.infer<typeof browseEntityEnum>;
+export type SongRelatedBy = z.infer<typeof songRelatedByEnum>;
 export type SortOrder = z.infer<typeof sortOrderEnum>;
 export type SortBy = z.infer<typeof sortByEnum>;
+
+export type IdParam = z.infer<typeof idParam>;
+export type YearParam = z.infer<typeof yearParam>;
+export type ProviderQuery = z.infer<typeof providerQuery>;
 export type Pagination = z.infer<typeof paginationQuery>;
+export type SortingQuery = z.infer<typeof sortingQuery>;
+export type ListQuery = z.infer<typeof listQuery>;
+export type PaginatedProviderQuery = z.infer<typeof paginatedProviderQuery>;
+export type SearchQuery = z.infer<typeof searchQuery>;
+export type GlobalSearchQuery = z.infer<typeof globalSearchQuery>;
+export type LinkQuery = z.infer<typeof linkQuery>;
+export type ResolveQuery = z.infer<typeof resolveQuery>;
+export type BatchIdsQuery = z.infer<typeof batchIdsQuery>;
+export type SuggestionsQuery = z.infer<typeof suggestionsQuery>;
+export type StreamQuery = z.infer<typeof streamQuery>;
+export type SongRelatedQuery = z.infer<typeof songRelatedQuery>;
+export type BrowsePaginatedQuery = z.infer<typeof browsePaginatedQuery>;
+export type BrowseTrendingQuery = z.infer<typeof browseTrendingQuery>;
+export type AlbumsByYearQuery = z.infer<typeof albumsByYearQuery>;
+export type StationSongsQuery = z.infer<typeof stationSongsQuery>;

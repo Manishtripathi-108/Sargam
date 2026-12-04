@@ -1,10 +1,11 @@
+import type { BrowseEntity } from '../../validators/common.validators';
 import type { Album } from './album.model';
 import type { ImageAsset } from './image.model';
 import type { Paginated } from './pagination.model';
 import type { PlaylistBase } from './playlist.model';
 import type { Song, SongBase } from './song.model';
 
-export type BrowseEntityType = 'song' | 'album' | 'playlist';
+export type BrowseEntityType = BrowseEntity;
 
 export type BrowseCategory = {
     id: string;
