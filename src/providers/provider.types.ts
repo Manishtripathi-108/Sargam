@@ -8,8 +8,8 @@ export type PaginationInput = Pagination & {
 };
 
 export type ArtistContentInput = PaginationInput & {
-    sortBy?: SortBy;
-    sortOrder?: SortOrder;
+    sortBy: SortBy;
+    sortOrder: SortOrder;
 };
 
 export interface ProviderSongsModule {

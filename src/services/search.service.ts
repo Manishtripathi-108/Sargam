@@ -7,38 +7,38 @@ type SearchParamsWithOpts = SearchParams & {
     opts: ServiceOptions;
 };
 
-export function globalSearch(
-    p: SearchParamsWithOpts & {
+export const globalSearch = (
+    params: SearchParamsWithOpts & {
         type: SearchType;
     }
-) {
-    const search = resolveProvider(p.opts).search;
+) => {
+    const search = resolveProvider(params.opts).search;
 
     return executeProvider(() => {
-        switch (p.type) {
+        switch (params.type) {
             case 'song':
-                return search.songs(p);
+                return search.songs(params);
             case 'album':
-                return search.albums(p);
+                return search.albums(params);
             case 'artist':
-                return search.artists(p);
+                return search.artists(params);
             case 'playlist':
-                return search.playlists(p);
+                return search.playlists(params);
             case 'all':
             default:
-                return search.all(p);
+                return search.all(params);
         }
     }, 'Search failed');
-}
+};
 
-export const searchSongs = (p: SearchParamsWithOpts) =>
-    executeProvider(() => resolveProvider(p.opts).search.songs(p), 'Song search failed');
+export const searchSongs = (params: SearchParamsWithOpts) =>
+    executeProvider(() => resolveProvider(params.opts).search.songs(params), 'Song search failed');
 
-export const searchAlbums = (p: SearchParamsWithOpts) =>
-    executeProvider(() => resolveProvider(p.opts).search.albums(p), 'Album search failed');
+export const searchAlbums = (params: SearchParamsWithOpts) =>
+    executeProvider(() => resolveProvider(params.opts).search.albums(params), 'Album search failed');
 
-export const searchArtists = (p: SearchParamsWithOpts) =>
-    executeProvider(() => resolveProvider(p.opts).search.artists(p), 'Artist search failed');
+export const searchArtists = (params: SearchParamsWithOpts) =>
+    executeProvider(() => resolveProvider(params.opts).search.artists(params), 'Artist search failed');
 
-export const searchPlaylists = (p: SearchParamsWithOpts) =>
-    executeProvider(() => resolveProvider(p.opts).search.playlists(p), 'Playlist search failed');
+export const searchPlaylists = (params: SearchParamsWithOpts) =>
+    executeProvider(() => resolveProvider(params.opts).search.playlists(params), 'Playlist search failed');

@@ -8,38 +8,17 @@ export const getArtistByLink = (link: string, opts: ServiceOptions) =>
     executeProvider(() => resolveProvider(opts).artists.getByLink(link), 'Failed to fetch artist');
 
 export const getArtistSongs = (params: ArtistContentInput & { opts: ServiceOptions }) =>
-    executeProvider(
-        () =>
-            resolveProvider(params.opts).artists.getSongs({
-                ...params,
-                sortBy: params.sortBy ?? 'popularity',
-                sortOrder: params.sortOrder ?? 'desc',
-            }),
-        'Failed to fetch artist songs'
-    );
+    executeProvider(() => resolveProvider(params.opts).artists.getSongs(params), 'Failed to fetch artist songs');
 
 export const getArtistAlbums = (params: ArtistContentInput & { opts: ServiceOptions }) =>
-    executeProvider(
-        () =>
-            resolveProvider(params.opts).artists.getAlbums({
-                ...params,
-                sortBy: params.sortBy ?? 'popularity',
-                sortOrder: params.sortOrder ?? 'desc',
-            }),
-        'Failed to fetch artist albums'
-    );
+    executeProvider(() => resolveProvider(params.opts).artists.getAlbums(params), 'Failed to fetch artist albums');
 
 export const getSimilarArtists = (params: PaginationInput & { opts: ServiceOptions }) =>
     executeProvider(() => resolveProvider(params.opts).artists.getSimilar(params), 'Failed to fetch similar artists');
 
 export const getArtistPlaylists = (params: ArtistContentInput & { opts: ServiceOptions }) =>
     executeProvider(
-        () =>
-            resolveProvider(params.opts).artists.getPlaylists({
-                ...params,
-                sortBy: params.sortBy ?? 'popularity',
-                sortOrder: params.sortOrder ?? 'desc',
-            }),
+        () => resolveProvider(params.opts).artists.getPlaylists(params),
         'Failed to fetch artist playlists'
     );
 

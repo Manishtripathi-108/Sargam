@@ -43,8 +43,8 @@ export async function getSongs({
     limit,
     offset,
     page,
-    sortBy = 'popularity',
-    sortOrder = 'desc',
+    sortBy,
+    sortOrder,
 }: ArtistContentInput): Promise<Paginated<Song>> {
     const res = await saavnClient.get<SaavnArtistSongsResponse>('/', {
         params: {
@@ -77,8 +77,8 @@ export async function getAlbums({
     limit,
     offset,
     page,
-    sortBy = 'popularity',
-    sortOrder = 'desc',
+    sortBy,
+    sortOrder,
 }: ArtistContentInput): Promise<Paginated<Omit<Album, 'songs'>>> {
     const res = await saavnClient.get<SaavnArtistAlbumsResponse>('/', {
         params: {

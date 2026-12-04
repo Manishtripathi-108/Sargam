@@ -3,11 +3,11 @@ import { idParam, linkQuery, paginatedProviderQuery, providerQuery } from '../va
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
-const labelsRoutes: FastifyPluginAsync = async (fastify) => {
-    const app = fastify.withTypeProvider<ZodTypeProvider>();
+const labelsRoutes: FastifyPluginAsync = async (app) => {
+    const api = app.withTypeProvider<ZodTypeProvider>();
 
     // GET /api/labels/link?link=...&provider=saavn|qobuz
-    app.get(
+    api.get(
         '/labels/link',
         {
             schema: {
@@ -17,13 +17,13 @@ const labelsRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { link, url, provider } = req.query;
-            return getLabelByLink((link || url)!, { provider });
+            const { link, provider } = req.query;
+            return getLabelByLink(link, { provider });
         }
     );
 
     // GET /api/labels/:id?provider=saavn|qobuz
-    app.get(
+    api.get(
         '/labels/:id',
         {
             schema: {
@@ -41,7 +41,7 @@ const labelsRoutes: FastifyPluginAsync = async (fastify) => {
     );
 
     // GET /api/labels/:id/albums?limit=10&offset=0&provider=saavn|qobuz
-    app.get(
+    api.get(
         '/labels/:id/albums',
         {
             schema: {
@@ -53,8 +53,8 @@ const labelsRoutes: FastifyPluginAsync = async (fastify) => {
         },
         async (req) => {
             const { id } = req.params;
-            const { limit, offset, page, provider } = req.query;
-            return getLabelAlbums({ id, limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getLabelAlbums({ id, ...query, opts: { provider } });
         }
     );
 };

@@ -7,9 +7,12 @@ import resolveRoutes from './resolve.routes';
 import searchRoutes from './search.routes';
 import songsRoutes from './songs.routes';
 import type { FastifyPluginAsync } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
 const apiRoutes: FastifyPluginAsync = async (app) => {
-    app.get(
+    const api = app.withTypeProvider<ZodTypeProvider>();
+
+    api.get(
         '/',
         {
             schema: {

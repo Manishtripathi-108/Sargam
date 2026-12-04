@@ -32,7 +32,10 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve multiple songs by comma-separated IDs',
             },
         },
-        async (req) => getSongsByIds(req.query.ids, { provider: req.query.provider })
+        async (req) => {
+            const { ids, provider } = req.query;
+            return getSongsByIds(ids, { provider });
+        }
     );
 
     api.get(
@@ -44,7 +47,10 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Resolve song by provider link',
             },
         },
-        async (req) => getSongByLink((req.query.link ?? req.query.url)!, { provider: req.query.provider })
+        async (req) => {
+            const { link, provider } = req.query;
+            return getSongByLink(link, { provider });
+        }
     );
 
     api.get(
@@ -57,7 +63,11 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve song by ID',
             },
         },
-        async (req) => getSongById(req.params.id, { provider: req.query.provider })
+        async (req) => {
+            const { id } = req.params;
+            const { provider } = req.query;
+            return getSongById(id, { provider });
+        }
     );
 
     api.get(
@@ -70,7 +80,11 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve similar/suggested songs',
             },
         },
-        async (req) => getSongSuggestions(req.params.id, req.query.limit, { provider: req.query.provider })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getSongSuggestions({ id, ...query, opts: { provider } });
+        }
     );
 
     api.get(
@@ -83,7 +97,11 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve one selected stream for a song',
             },
         },
-        async (req) => getSongStream(req.params.id, req.query.quality, { provider: req.query.provider })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getSongStream({ id, ...query, opts: { provider } });
+        }
     );
 
     api.get(
@@ -96,7 +114,11 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve all available stream qualities for a song',
             },
         },
-        async (req) => getSongStreams(req.params.id, { provider: req.query.provider })
+        async (req) => {
+            const { id } = req.params;
+            const { provider } = req.query;
+            return getSongStreams(id, { provider });
+        }
     );
 
     api.get(
@@ -109,7 +131,11 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve song lyrics',
             },
         },
-        async (req) => getSongLyrics(req.params.id, { provider: req.query.provider })
+        async (req) => {
+            const { id } = req.params;
+            const { provider } = req.query;
+            return getSongLyrics(id, { provider });
+        }
     );
     // GET /api/songs/:id/related?by=artist|actor&limit=10&offset=0&provider=saavn
     api.get(
@@ -124,8 +150,8 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
         },
         async (req) => {
             const { id } = req.params;
-            const { by, limit, offset, page, provider } = req.query;
-            return getRelatedSongs({ id, by, limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getRelatedSongs({ id, ...query, opts: { provider } });
         }
     );
 };

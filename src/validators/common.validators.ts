@@ -134,34 +134,47 @@ export const globalSearchQuery = withPaginationPage({
     ...providerQuery.shape,
 });
 
+const linkInputFields = {
+    link: z.string().trim().min(1).optional(),
+    url: z.string().trim().min(1).optional(),
+};
+
+const hasLinkOrUrl = (v: { link?: string; url?: string }) => Boolean(v.link || v.url);
+
+const linkRequiredRefinement = {
+    message: 'Either link or url query parameter is required',
+    path: ['link'],
+};
+
 /**
- * Link query parameter with provider (accepts either `link` or `url`)
+ * Link query parameter with provider (accepts either `link` or `url`, normalized to `link`)
  */
 export const linkQuery = z
     .object({
-        link: z.string().trim().min(1).optional(),
-        url: z.string().trim().min(1).optional(),
+        ...linkInputFields,
         ...providerQuery.shape,
     })
-    .refine((v) => Boolean(v.link || v.url), {
-        message: 'Either link or url query parameter is required',
-        path: ['link'],
-    });
+    .refine(hasLinkOrUrl, linkRequiredRefinement)
+    .transform(({ link, url, provider }) => ({
+        link: (link ?? url)!,
+        provider,
+    }));
 
 /**
- * Universal link resolver query (auto-detects provider/type if omitted)
+ * Universal link resolver query (auto-detects provider/type if omitted, normalized to `link`)
  */
 export const resolveQuery = z
     .object({
-        link: z.string().trim().min(1).optional(),
-        url: z.string().trim().min(1).optional(),
+        ...linkInputFields,
         provider: providerEnum.optional(),
         type: resolveEntityEnum.optional(),
     })
-    .refine((v) => Boolean(v.link || v.url), {
-        message: 'Either link or url query parameter is required',
-        path: ['link'],
-    });
+    .refine(hasLinkOrUrl, linkRequiredRefinement)
+    .transform(({ link, url, provider, type }) => ({
+        link: (link ?? url)!,
+        provider,
+        type,
+    }));
 
 /**
  * Batch comma-separated IDs query with provider

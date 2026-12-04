@@ -11,26 +11,29 @@ export const getSongsByIds = (ids: string | string[], opts: ServiceOptions) =>
 export const getSongByLink = (link: string, opts: ServiceOptions) =>
     executeProvider(() => resolveProvider(opts).songs.getByLink(link), 'Failed to fetch song');
 
-export const getSongSuggestions = (id: string, limit: number, opts: ServiceOptions) =>
-    executeProvider(() => resolveProvider(opts).songs.getSuggestions(id, limit), 'Failed to fetch suggestions');
+export const getSongSuggestions = (params: { id: string; limit: number; opts: ServiceOptions }) =>
+    executeProvider(
+        () => resolveProvider(params.opts).songs.getSuggestions(params.id, params.limit),
+        'Failed to fetch suggestions'
+    );
 
 export const getRelatedSongs = (params: PaginationInput & { by?: 'artist' | 'actor'; opts: ServiceOptions }) =>
     executeProvider(() => resolveProvider(params.opts).songs.getRelated(params), 'Failed to fetch related songs');
 
-export const getSongStream = async (
-    id: string,
-    quality: StreamQuality | undefined,
-    opts: ServiceOptions
-): Promise<SongStreamResponse> => {
+export const getSongStream = async (params: {
+    id: string;
+    quality?: StreamQuality;
+    opts: ServiceOptions;
+}): Promise<SongStreamResponse> => {
     const stream = await executeProvider(
-        () => resolveProvider(opts).songs.getStreamUrl(id, quality),
+        () => resolveProvider(params.opts).songs.getStreamUrl(params.id, params.quality),
         'Failed to fetch stream URL'
     );
 
     return {
-        provider: opts.provider,
-        song_id: id,
-        requested_quality: quality ?? null,
+        provider: params.opts.provider,
+        song_id: params.id,
+        requested_quality: params.quality ?? null,
         stream,
     };
 };

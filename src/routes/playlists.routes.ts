@@ -20,7 +20,10 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Resolve playlist by provider link',
             },
         },
-        async (req) => getPlaylistByLink((req.query.link ?? req.query.url)!, { provider: req.query.provider })
+        async (req) => {
+            const { link, provider } = req.query;
+            return getPlaylistByLink(link, { provider });
+        }
     );
 
     api.get(
@@ -33,7 +36,11 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve playlist by ID',
             },
         },
-        async (req) => getPlaylistById(req.params.id, { provider: req.query.provider })
+        async (req) => {
+            const { id } = req.params;
+            const { provider } = req.query;
+            return getPlaylistById(id, { provider });
+        }
     );
 
     api.get(
@@ -46,14 +53,11 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve playlist songs',
             },
         },
-        async (req) =>
-            getPlaylistSongs({
-                id: req.params.id,
-                limit: req.query.limit,
-                offset: req.query.offset,
-                page: req.query.page,
-                opts: { provider: req.query.provider },
-            })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getPlaylistSongs({ id, ...query, opts: { provider } });
+        }
     );
     // GET /api/playlists/:id/suggestions?limit=10&offset=0&provider=saavn
     api.get(
@@ -68,8 +72,8 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
         },
         async (req) => {
             const { id } = req.params;
-            const { limit, offset, page, provider } = req.query;
-            return getPlaylistSuggestions({ id, limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getPlaylistSuggestions({ id, ...query, opts: { provider } });
         }
     );
 };

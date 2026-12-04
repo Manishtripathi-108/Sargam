@@ -11,7 +11,7 @@ import { idParam, linkQuery, listQuery, paginatedProviderQuery, providerQuery } 
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
-const artistRoutes: FastifyPluginAsync = async (app) => {
+const artistsRoutes: FastifyPluginAsync = async (app) => {
     const api = app.withTypeProvider<ZodTypeProvider>();
 
     api.get(
@@ -23,7 +23,10 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Resolve artist by provider link',
             },
         },
-        async (req) => getArtistByLink((req.query.link ?? req.query.url)!, { provider: req.query.provider })
+        async (req) => {
+            const { link, provider } = req.query;
+            return getArtistByLink(link, { provider });
+        }
     );
 
     api.get(
@@ -36,7 +39,11 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve artist by ID',
             },
         },
-        async (req) => getArtistById(req.params.id, { provider: req.query.provider })
+        async (req) => {
+            const { id } = req.params;
+            const { provider } = req.query;
+            return getArtistById(id, { provider });
+        }
     );
 
     api.get(
@@ -49,12 +56,11 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve artist songs',
             },
         },
-        async (req) =>
-            getArtistSongs({
-                id: req.params.id,
-                ...req.query,
-                opts: { provider: req.query.provider },
-            })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getArtistSongs({ id, ...query, opts: { provider } });
+        }
     );
 
     api.get(
@@ -67,12 +73,11 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve artist albums',
             },
         },
-        async (req) =>
-            getArtistAlbums({
-                id: req.params.id,
-                ...req.query,
-                opts: { provider: req.query.provider },
-            })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getArtistAlbums({ id, ...query, opts: { provider } });
+        }
     );
 
     api.get(
@@ -85,14 +90,11 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve similar artists',
             },
         },
-        async (req) =>
-            getSimilarArtists({
-                id: req.params.id,
-                limit: req.query.limit,
-                offset: req.query.offset,
-                page: req.query.page,
-                opts: { provider: req.query.provider },
-            })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getSimilarArtists({ id, ...query, opts: { provider } });
+        }
     );
 
     api.get(
@@ -105,12 +107,11 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve artist playlists',
             },
         },
-        async (req) =>
-            getArtistPlaylists({
-                id: req.params.id,
-                ...req.query,
-                opts: { provider: req.query.provider },
-            })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getArtistPlaylists({ id, ...query, opts: { provider } });
+        }
     );
 
     api.get(
@@ -123,15 +124,12 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve artist radio songs',
             },
         },
-        async (req) =>
-            getArtistRadio({
-                id: req.params.id,
-                limit: req.query.limit,
-                offset: req.query.offset,
-                page: req.query.page,
-                opts: { provider: req.query.provider },
-            })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getArtistRadio({ id, ...query, opts: { provider } });
+        }
     );
 };
 
-export default artistRoutes;
+export default artistsRoutes;

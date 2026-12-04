@@ -7,6 +7,7 @@ import type {
     GaanaApiArtistListResponse,
     GaanaArtistBase,
     GaanaArtistResponse,
+    GaanaBrowseEntity,
     GaanaEntityListResponse,
 } from '../../types/gaana';
 import { safeParseNumber } from '../../utils/common.utils';
@@ -71,7 +72,7 @@ async function resolveArtistId(idOrSeokey: string): Promise<string> {
     return assertData(details.artist[0]?.artist_id, '[Gaana] Artist ID not found');
 }
 
-function resolveGaanaSort(sortBy: SortBy = 'popularity', sortOrder: SortOrder = 'desc') {
+function resolveGaanaSort(sortBy: SortBy, sortOrder: SortOrder) {
     if (sortBy === 'alphabetical') {
         throw new AppError("[Gaana] Alphabetical sorting is not supported; use 'popularity' or 'latest'", 400);
     }
@@ -81,6 +82,37 @@ function resolveGaanaSort(sortBy: SortBy = 'popularity', sortOrder: SortOrder = 
         // Gaana apiv2 uses 0 = descending (highest popularity / newest) and 1 = ascending
         sortOrder: sortOrder === 'asc' ? 1 : 0,
     };
+}
+
+async function fetchArtistEntities<T>(
+    { id, limit, offset, sortBy, sortOrder }: ArtistContentInput,
+    routeTemplate: string,
+    notFoundMessage: string,
+    mapper: (entity: GaanaBrowseEntity) => T
+): Promise<Paginated<T>> {
+    const sort = resolveGaanaSort(sortBy, sortOrder);
+    const artistId = await resolveArtistId(id);
+
+    const res = await gaanaV2Client.get<GaanaEntityListResponse>(routeTemplate.replace('{id}', artistId), {
+        params: {
+            sortBy: sort.sortBy,
+            sortOrder: sort.sortOrder,
+            limit: `${offset},${limit}`,
+        },
+    });
+
+    const data = assertData(res.data, notFoundMessage, (d) => !Array.isArray(d.entities) || d.entities.length === 0);
+
+    const items = data.entities!.map(mapper);
+    const total = safeParseNumber(data.count) || items.length;
+
+    return createPaginatedResponse({
+        items,
+        offset,
+        limit,
+        total,
+        hasNext: offset + items.length < total,
+    });
 }
 
 export async function getById(id: string): Promise<Artist> {
@@ -94,122 +126,24 @@ export async function getByLink(link: string): Promise<Artist> {
     return getById(seokey);
 }
 
-export async function getSongs({
-    id,
-    limit,
-    offset,
-    sortBy = 'popularity',
-    sortOrder = 'desc',
-}: ArtistContentInput): Promise<Paginated<Song>> {
-    const sort = resolveGaanaSort(sortBy, sortOrder);
-    const artistId = await resolveArtistId(id);
+export const getSongs = (params: ArtistContentInput): Promise<Paginated<Song>> =>
+    fetchArtistEntities(params, GAANA_ROUTES.V2.ARTIST_TRACKS, '[Gaana] Artist tracks not found', mapEntityTrackToSong);
 
-    const res = await gaanaV2Client.get<GaanaEntityListResponse>(
-        GAANA_ROUTES.V2.ARTIST_TRACKS.replace('{id}', artistId),
-        {
-            params: {
-                sortBy: sort.sortBy,
-                sortOrder: sort.sortOrder,
-                limit: `${offset},${limit}`,
-            },
-        }
-    );
-
-    const data = assertData(
-        res.data,
-        '[Gaana] Artist tracks not found',
-        (d) => !Array.isArray(d.entities) || d.entities.length === 0
-    );
-
-    const items = data.entities!.map(mapEntityTrackToSong);
-    const total = safeParseNumber(data.count) || items.length;
-
-    return createPaginatedResponse({
-        items,
-        offset,
-        limit,
-        total,
-        hasNext: offset + items.length < total,
-    });
-}
-
-export async function getAlbums({
-    id,
-    limit,
-    offset,
-    sortBy = 'popularity',
-    sortOrder = 'desc',
-}: ArtistContentInput): Promise<Paginated<Omit<Album, 'songs'>>> {
-    const sort = resolveGaanaSort(sortBy, sortOrder);
-    const artistId = await resolveArtistId(id);
-
-    const res = await gaanaV2Client.get<GaanaEntityListResponse>(
-        GAANA_ROUTES.V2.ARTIST_ALBUMS.replace('{id}', artistId),
-        {
-            params: {
-                sortBy: sort.sortBy,
-                sortOrder: sort.sortOrder,
-                limit: `${offset},${limit}`,
-            },
-        }
-    );
-
-    const data = assertData(
-        res.data,
+export const getAlbums = (params: ArtistContentInput): Promise<Paginated<Omit<Album, 'songs'>>> =>
+    fetchArtistEntities(
+        params,
+        GAANA_ROUTES.V2.ARTIST_ALBUMS,
         '[Gaana] Artist albums not found',
-        (d) => !Array.isArray(d.entities) || d.entities.length === 0
+        mapEntityAlbumToAlbumBase
     );
 
-    const items = data.entities!.map(mapEntityAlbumToAlbumBase);
-    const total = safeParseNumber(data.count) || items.length;
-
-    return createPaginatedResponse({
-        items,
-        offset,
-        limit,
-        total,
-        hasNext: offset + items.length < total,
-    });
-}
-
-export async function getPlaylists({
-    id,
-    limit,
-    offset,
-    sortBy = 'popularity',
-    sortOrder = 'desc',
-}: ArtistContentInput): Promise<Paginated<PlaylistBase>> {
-    const sort = resolveGaanaSort(sortBy, sortOrder);
-    const artistId = await resolveArtistId(id);
-
-    const res = await gaanaV2Client.get<GaanaEntityListResponse>(
-        GAANA_ROUTES.V2.ARTIST_PLAYLISTS.replace('{id}', artistId),
-        {
-            params: {
-                sortBy: sort.sortBy,
-                sortOrder: sort.sortOrder,
-                limit: `${offset},${limit}`,
-            },
-        }
-    );
-
-    const data = assertData(
-        res.data,
+export const getPlaylists = (params: ArtistContentInput): Promise<Paginated<PlaylistBase>> =>
+    fetchArtistEntities(
+        params,
+        GAANA_ROUTES.V2.ARTIST_PLAYLISTS,
         '[Gaana] Artist playlists not found',
-        (d) => !Array.isArray(d.entities) || d.entities.length === 0
+        mapEntityPlaylistToPlaylistBase
     );
-
-    const items = data.entities!.map(mapEntityPlaylistToPlaylistBase);
-    const total = safeParseNumber(data.count) || items.length;
-
-    return createPaginatedResponse({
-        items,
-        offset,
-        limit,
-        total,
-        hasNext: offset + items.length < total,
-    });
-}
 
 export async function getSimilar({ id }: PaginationInput): Promise<Paginated<Artist>> {
     const artistId = await resolveArtistId(id);

@@ -15,12 +15,10 @@ const resolveRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Auto-detect and resolve any supported provider streaming URL',
             },
         },
-        async (req) =>
-            resolveLink({
-                link: (req.query.link ?? req.query.url)!,
-                provider: req.query.provider,
-                type: req.query.type,
-            })
+        async (req) => {
+            const { link, provider, type } = req.query;
+            return resolveLink({ link, provider, type });
+        }
     );
 };
 

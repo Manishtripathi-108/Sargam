@@ -15,7 +15,10 @@ const albumsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Resolve album by provider link',
             },
         },
-        async (req) => getAlbumByLink((req.query.link ?? req.query.url)!, { provider: req.query.provider })
+        async (req) => {
+            const { link, provider } = req.query;
+            return getAlbumByLink(link, { provider });
+        }
     );
 
     api.get(
@@ -28,7 +31,11 @@ const albumsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve album by ID',
             },
         },
-        async (req) => getAlbumById(req.params.id, { provider: req.query.provider })
+        async (req) => {
+            const { id } = req.params;
+            const { provider } = req.query;
+            return getAlbumById(id, { provider });
+        }
     );
 
     api.get(
@@ -41,14 +48,11 @@ const albumsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve album songs',
             },
         },
-        async (req) =>
-            getAlbumSongs({
-                id: req.params.id,
-                limit: req.query.limit,
-                offset: req.query.offset,
-                page: req.query.page,
-                opts: { provider: req.query.provider },
-            })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getAlbumSongs({ id, ...query, opts: { provider } });
+        }
     );
 
     api.get(
@@ -61,14 +65,11 @@ const albumsRoutes: FastifyPluginAsync = async (app) => {
                 summary: 'Retrieve suggested albums',
             },
         },
-        async (req) =>
-            getAlbumSuggestions({
-                id: req.params.id,
-                limit: req.query.limit,
-                offset: req.query.offset,
-                page: req.query.page,
-                opts: { provider: req.query.provider },
-            })
+        async (req) => {
+            const { id } = req.params;
+            const { provider, ...query } = req.query;
+            return getAlbumSuggestions({ id, ...query, opts: { provider } });
+        }
     );
 };
 

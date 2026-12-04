@@ -3,7 +3,15 @@ import { executeProvider } from '../utils/error.utils';
 import { detectLinkTarget, type MusicEntity } from '../utils/url.utils';
 import type { Provider } from '../validators/common.validators';
 
-export async function resolveLink({ link, provider, type }: { link: string; provider?: Provider; type?: MusicEntity }) {
+export const resolveLink = async ({
+    link,
+    provider,
+    type,
+}: {
+    link: string;
+    provider?: Provider;
+    type?: MusicEntity;
+}) => {
     let targetProvider = provider;
     let targetEntity = type;
 
@@ -27,4 +35,4 @@ export async function resolveLink({ link, provider, type }: { link: string; prov
         case 'label':
             return executeProvider(() => client.labels.getByLink(link), 'Failed to resolve label link');
     }
-}
+};

@@ -27,10 +27,10 @@ import {
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 
-const browseRoutes: FastifyPluginAsync = async (fastify) => {
-    const app = fastify.withTypeProvider<ZodTypeProvider>();
+const browseRoutes: FastifyPluginAsync = async (app) => {
+    const api = app.withTypeProvider<ZodTypeProvider>();
 
-    app.get(
+    api.get(
         '/browse/modules',
         {
             schema: {
@@ -40,11 +40,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            return getBrowseModules({ provider: req.query.provider });
+            const { provider } = req.query;
+            return getBrowseModules({ provider });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/trending',
         {
             schema: {
@@ -54,12 +55,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { type, language, limit, offset, page, provider } = req.query;
-            return getTrending({ type, language, limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getTrending({ ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/charts',
         {
             schema: {
@@ -69,12 +70,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { limit, offset, page, provider } = req.query;
-            return getCharts({ limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getCharts({ ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/new-releases',
         {
             schema: {
@@ -84,12 +85,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { language, limit, offset, page, provider } = req.query;
-            return getNewReleases({ language, limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getNewReleases({ ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/albums',
         {
             schema: {
@@ -99,12 +100,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { language, limit, offset, page, provider } = req.query;
-            return getBrowseAlbums({ language, limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getBrowseAlbums({ ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/albums/year/:year',
         {
             schema: {
@@ -116,12 +117,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
         },
         async (req) => {
             const { year } = req.params;
-            const { language, limit, offset, page, provider } = req.query;
-            return getAlbumsByYear({ year, language, limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getAlbumsByYear({ ...query, year, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/featured-playlists',
         {
             schema: {
@@ -131,12 +132,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { limit, offset, page, provider } = req.query;
-            return getFeaturedPlaylists({ limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getFeaturedPlaylists({ ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/genres',
         {
             schema: {
@@ -146,12 +147,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { limit, offset, page, provider } = req.query;
-            return getGenres({ limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getGenres({ ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/genres/:id',
         {
             schema: {
@@ -163,12 +164,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
         },
         async (req) => {
             const { id } = req.params;
-            const { limit, offset, page, provider } = req.query;
-            return getGenreById({ id, limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getGenreById({ id, ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/moods',
         {
             schema: {
@@ -178,12 +179,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { limit, offset, page, provider } = req.query;
-            return getMoods({ limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getMoods({ ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/stations',
         {
             schema: {
@@ -193,12 +194,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { limit, offset, page, provider } = req.query;
-            return getStations({ limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getStations({ ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/stations/:id/songs',
         {
             schema: {
@@ -210,12 +211,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
         },
         async (req) => {
             const { id } = req.params;
-            const { language, limit, provider } = req.query;
-            return getStationSongs({ id, language, limit, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getStationSongs({ id, ...query, opts: { provider } });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/top-searches',
         {
             schema: {
@@ -225,11 +226,12 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            return getTopSearches({ provider: req.query.provider });
+            const { provider } = req.query;
+            return getTopSearches({ provider });
         }
     );
 
-    app.get(
+    api.get(
         '/browse/shows',
         {
             schema: {
@@ -239,8 +241,8 @@ const browseRoutes: FastifyPluginAsync = async (fastify) => {
             },
         },
         async (req) => {
-            const { limit, offset, page, provider } = req.query;
-            return getTopShows({ limit, offset, page, opts: { provider } });
+            const { provider, ...query } = req.query;
+            return getTopShows({ ...query, opts: { provider } });
         }
     );
 };
