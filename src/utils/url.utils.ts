@@ -84,7 +84,7 @@ const SAAVN_PATTERNS: MusicPatterns = {
 };
 
 const GAANA_PATTERNS: MusicPatterns = {
-    song: /^\/song\/([^/?#]+)/i,
+    song: /^\/(?:song|lyrics)\/([^/?#]+)/i,
     album: /^\/album\/([^/?#]+)/i,
     artist: /^\/artist\/([^/?#]+)/i,
     playlist: /^\/playlist\/([^/?#]+)/i,

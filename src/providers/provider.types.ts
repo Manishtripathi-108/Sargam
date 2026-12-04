@@ -38,7 +38,7 @@ export interface ProviderArtistsModule {
     getSongs(params: ArtistContentInput): Promise<Paginated<unknown>>;
     getAlbums(params: ArtistContentInput): Promise<Paginated<unknown>>;
     getSimilar(params: PaginationInput): Promise<Paginated<unknown>>;
-    getPlaylists(params: PaginationInput): Promise<Paginated<unknown>>;
+    getPlaylists(params: ArtistContentInput): Promise<Paginated<unknown>>;
     getRadio(params: PaginationInput): Promise<Paginated<unknown>>;
 }
 

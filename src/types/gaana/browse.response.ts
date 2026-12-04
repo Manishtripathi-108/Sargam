@@ -1,3 +1,10 @@
+import type { GaanaAlbumItem } from './album.response';
+
+export type GaanaEntityInfoItem = {
+    key?: string;
+    value?: unknown;
+};
+
 export type GaanaBrowseEntity = {
     entity_id: string;
     entity_type: string;
@@ -8,8 +15,10 @@ export type GaanaBrowseEntity = {
     atw?: string;
     atwj?: string;
     artwork_medium?: string;
-    favorite_count?: number;
-    entity_info?: Array<{ key?: string; value?: unknown }>;
+    favorite_count?: number | string;
+    premium_content?: string;
+    songs?: string;
+    entity_info?: GaanaEntityInfoItem[];
     [key: string]: unknown;
 };
 
@@ -22,19 +31,22 @@ export type GaanaEntityListResponse = {
 };
 
 export type GaanaAlbumListResponse = {
-    album?: Record<string, unknown>[];
-    count?: number;
+    album?: GaanaAlbumItem[];
+    count?: number | string;
     status?: number;
 };
 
+export type GaanaGenreItem = {
+    genre_id: string;
+    seokey: string;
+    name: string;
+    albumcount?: string;
+    description?: string | null;
+    artwork?: string;
+    [key: string]: unknown;
+};
+
 export type GaanaGenreListResponse = {
-    genre?: Array<{
-        genre_id: string;
-        seokey: string;
-        name: string;
-        albumcount?: string;
-        description?: string | null;
-        artwork?: string;
-        [key: string]: unknown;
-    }>;
+    genre?: GaanaGenreItem[];
+    count?: number;
 };

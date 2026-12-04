@@ -114,7 +114,7 @@ export function createHttpClient({
 
     if (onResponse || onResponseError) {
         client.interceptors.response.use(
-            onResponse ? async (response) => (await onResponse(response)) ?? response : (response) => response,
+            onResponse ? async (response) => (await onResponse(response)) ?? response : undefined,
             onResponseError
         );
     }

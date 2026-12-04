@@ -32,9 +32,14 @@ export const getArtistAlbums = (params: ArtistContentInput & { opts: ServiceOpti
 export const getSimilarArtists = (params: PaginationInput & { opts: ServiceOptions }) =>
     executeProvider(() => resolveProvider(params.opts).artists.getSimilar(params), 'Failed to fetch similar artists');
 
-export const getArtistPlaylists = (params: PaginationInput & { opts: ServiceOptions }) =>
+export const getArtistPlaylists = (params: ArtistContentInput & { opts: ServiceOptions }) =>
     executeProvider(
-        () => resolveProvider(params.opts).artists.getPlaylists(params),
+        () =>
+            resolveProvider(params.opts).artists.getPlaylists({
+                ...params,
+                sortBy: params.sortBy ?? 'popularity',
+                sortOrder: params.sortOrder ?? 'desc',
+            }),
         'Failed to fetch artist playlists'
     );
 

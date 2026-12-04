@@ -53,6 +53,8 @@ export type SongStreamsResponse = {
 export type SongLyrics = {
     lyrics: string;
     source: string;
+    type?: 'lrc' | 'text' | 'html';
+    synced?: boolean;
 };
 
 export type SongBase = {

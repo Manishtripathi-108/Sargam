@@ -66,12 +66,12 @@ type GaanaSearchItemBase<TType extends string> = {
     ti: string;
     aw: string;
     sti: string;
-    lang: string[];
+    lang?: string[];
     seo: string;
     ty: TType;
-    language: string;
-    scoreF: number;
-    boostValue: number;
+    language?: string;
+    scoreF?: number;
+    boostValue?: number;
     isPc?: string;
     pw?: number;
     hf?: number;
@@ -83,8 +83,10 @@ type GaanaSearchItemBase<TType extends string> = {
  * Track search item
  */
 export type GaanaSearchTrackItem = GaanaSearchItemBase<'Track'> & {
-    alist: string;
-    isrc: string;
+    alist?: string;
+    isrc?: string;
+    cat?: string;
+    isDolby?: boolean;
 };
 
 /**
@@ -96,15 +98,16 @@ export type GaanaSearchArtistItem = GaanaSearchItemBase<'Artist'>;
  * Album search item
  */
 export type GaanaSearchAlbumItem = GaanaSearchItemBase<'Album'> & {
-    cat: string;
-    alist: string;
+    cat?: string;
+    alist?: string;
 };
 
 /**
  * Playlist search item
  */
 export type GaanaSearchPlaylistItem = GaanaSearchItemBase<'Playlist'> & {
-    alist: string;
+    alist?: string;
+    playlistType?: number;
 };
 
 /* ========================= Global Search Response ========================= */
@@ -146,12 +149,12 @@ export type GlobalSearchItem = {
     ti: string;
     aw: string;
     sti: string;
-    lang: string[];
+    lang?: string[];
     seo: string;
     ty: GlobalSearchItemType;
-    language: string;
-    scoreF: number;
-    boostValue: number;
+    language?: string;
+    scoreF?: number;
+    boostValue?: number;
     langBoostValue?: number;
     isPc?: string;
     pw?: number;
@@ -162,6 +165,7 @@ export type GlobalSearchItem = {
     hf?: number;
     isExactMatch?: boolean;
     tags?: string[];
+    playlistType?: number;
 };
 
 export type GlobalSearchItemType = 'Track' | 'Album' | 'Artist' | 'Playlist' | 'Show';

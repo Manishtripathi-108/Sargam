@@ -99,7 +99,7 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
         {
             schema: {
                 params: idParam,
-                querystring: paginatedProviderQuery,
+                querystring: listQuery,
                 tags: ['artists'],
                 summary: 'Retrieve artist playlists',
             },
@@ -107,8 +107,7 @@ const artistRoutes: FastifyPluginAsync = async (app) => {
         async (req) =>
             getArtistPlaylists({
                 id: req.params.id,
-                limit: req.query.limit,
-                offset: req.query.offset,
+                ...req.query,
                 opts: { provider: req.query.provider },
             })
     );
