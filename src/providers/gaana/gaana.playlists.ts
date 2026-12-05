@@ -45,6 +45,8 @@ export async function getSongs({ id }: PaginationInput): Promise<Paginated<Song>
     });
 }
 
+/* ------------------------- Not Supported functions ------------------------ */
+
 export async function getSuggestions(_params: PaginationInput): Promise<never> {
     throw new AppError('[Gaana] Playlist suggestions are not supported by this provider', 501);
 }

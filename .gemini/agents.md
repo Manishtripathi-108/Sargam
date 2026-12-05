@@ -33,7 +33,7 @@ Request → Route → Service → Provider → External API
 ### 1. Provider Pattern
 
 - Every music provider lives in `src/providers/{name}/` with this structure:
-    - `{name}.provider.ts` - single aggregation export object
+    - `index.ts` - single aggregation export object
     - `{name}.client.ts` - Axios instance + interceptors
     - `{name}.routes.ts` - API endpoint constants (as `const` object)
     - `{name}.mapper.ts` (if applicable) - maps raw API response → core models

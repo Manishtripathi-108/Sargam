@@ -51,7 +51,7 @@ The Qobuz provider implements a comprehensive interface to Qobuz's music streami
 
 ```
 src/providers/qobuz/
-├── qobuz.provider.ts      # Main provider export (aggregates all modules)
+├── index.ts               # Main provider export (aggregates all modules)
 ├── qobuz.client.ts        # Axios client configuration with interceptors
 ├── qobuz.routes.ts        # API endpoint constants and quality codes
 ├── qobuz.auth.ts          # Authentication, signature generation, session management
@@ -111,7 +111,7 @@ QOBUZ_USER_ID=<user_id>          # Required with auth token
 ### Main Provider Export
 
 ```typescript
-// src/providers/qobuz/qobuz.provider.ts
+// src/providers/qobuz/index.ts
 import * as QobuzAlbums from './qobuz.albums';
 import * as QobuzArtists from './qobuz.artists';
 import * as QobuzAuth from './qobuz.auth';

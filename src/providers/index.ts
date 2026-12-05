@@ -1,10 +1,10 @@
 import { AppError } from '../utils/error.utils';
 import type { Provider } from '../validators/common.validators';
-import { GaanaProvider } from './gaana/gaana.provider';
+import { GaanaProvider } from './gaana';
 import type { MusicProvider } from './provider.types';
-import { QobuzProvider } from './qobuz/qobuz.provider';
-import { SaavnProvider } from './saavn/saavn.provider';
-import { TidalProvider } from './tidal/tidal.provider';
+import { QobuzProvider } from './qobuz';
+import { SaavnProvider } from './saavn';
+import { TidalProvider } from './tidal';
 
 /** Options forwarded from routes into the service layer to select an upstream provider. */
 export type ServiceOptions = {

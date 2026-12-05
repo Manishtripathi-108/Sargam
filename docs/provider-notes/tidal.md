@@ -44,7 +44,7 @@ The Tidal provider implements metadata access to Tidal's music streaming API:
 
 ```
 src/providers/tidal/
-├── tidal.provider.ts      # Main provider export (aggregates all modules)
+├── index.ts               # Main provider export (aggregates all modules)
 ├── tidal.client.ts        # Axios client with OAuth2 authentication
 ├── tidal.routes.ts        # API endpoint constants
 ├── tidal.songs.ts         # Track operations (get by ID, ISRC, link)
@@ -81,7 +81,7 @@ TIDAL_COUNTRY_CODE=US                  # Default country code (default: US)
 ### Main Provider Export
 
 ```typescript
-// src/providers/tidal/tidal.provider.ts
+// src/providers/tidal/index.ts
 import * as TidalAlbums from './tidal.albums';
 import * as TidalArtists from './tidal.artists';
 import { isTidalConfigured, resetTidalClient, getAlbumArtUrl, getCountryCode } from './tidal.client';
