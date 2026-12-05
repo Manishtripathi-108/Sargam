@@ -37,16 +37,14 @@ const formatZodValidationErrors = (issues: ZodFastifySchemaValidationError[]) =>
 
 const registerErrorHandler = async (app: FastifyInstance) => {
     app.setErrorHandler(async (err: unknown, req: FastifyRequest, reply: FastifyReply) => {
-        // Ensure the success flag is false for any error
+        // * Flag failed responses so `successPlugin` skips wrapping them in `{ success: true, data }`.
         reply.success = false;
 
-        // If headers were already sent, delegate safely
         if (reply.sent) {
             req.log.warn({ url: req.url, method: req.method }, 'headers_already_sent');
             return;
         }
 
-        // Handle Zod schema validation errors
         if (hasZodFastifySchemaValidationErrors(err)) {
             try {
                 const issues = formatZodValidationErrors(err.validation);
@@ -65,7 +63,6 @@ const registerErrorHandler = async (app: FastifyInstance) => {
             }
         }
 
-        // Handle explicit application errors using safeMessage
         if (err instanceof AppError) {
             const safeCode = err.statusCode || 500;
             const statusMessage = http.STATUS_CODES[safeCode] ?? 'Internal Server Error';
@@ -84,7 +81,6 @@ const registerErrorHandler = async (app: FastifyInstance) => {
             });
         }
 
-        // Handle upstream Axios errors
         if (isAxiosError(err)) {
             const isTimeout = isHttpTimeoutError(err);
             const statusCode = isTimeout ? 504 : (err.response?.status ?? 502);
@@ -105,7 +101,6 @@ const registerErrorHandler = async (app: FastifyInstance) => {
             });
         }
 
-        // Generic fallback error handler
         try {
             const httpErr: HttpLikeError | null = isObject(err) ? err : null;
 
@@ -119,7 +114,7 @@ const registerErrorHandler = async (app: FastifyInstance) => {
             const safeCode = statusCode || 500;
             const statusMessage = http.STATUS_CODES[safeCode] ?? 'Internal Server Error';
 
-            // Never leak raw internal server error messages in production
+            // ! Never leak internal 5xx error details outside development.
             const message =
                 safeCode >= 500 && !isDev
                     ? 'An unexpected error occurred'

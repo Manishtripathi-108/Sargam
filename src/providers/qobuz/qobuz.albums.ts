@@ -21,7 +21,6 @@ export async function getByLink(link: string) {
 }
 
 export async function getSongs({ id, limit, offset }: PaginationInput) {
-    // Qobuz returns tracks in the album response
     const res = await qobuzClient.get<QobuzAlbum>(QOBUZ_ROUTES.ALBUM.GET, {
         params: {
             album_id: id,
@@ -36,7 +35,6 @@ export async function getSongs({ id, limit, offset }: PaginationInput) {
         () => !res.data?.tracks?.items || res.data.tracks.items.length === 0
     );
 
-    // Apply pagination to tracks
     return createPaginatedResponse({
         items: album.tracks.items,
         total: album.tracks.total,

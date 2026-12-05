@@ -110,7 +110,7 @@ export function createHttpClient({
                 const generated = getBrowserHeaders();
                 for (const [key, value] of Object.entries(generated)) {
                     if (value !== undefined) {
-                        // Preserve any explicit client/request header (e.g., Accept, Authorization)
+                        // * Client and per-request headers take precedence over rotated browser defaults.
                         activeConfig.headers.set(key, value, false);
                     }
                 }

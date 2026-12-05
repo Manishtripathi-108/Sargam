@@ -6,10 +6,12 @@ import { QobuzProvider } from './qobuz/qobuz.provider';
 import { SaavnProvider } from './saavn/saavn.provider';
 import { TidalProvider } from './tidal/tidal.provider';
 
+/** Options forwarded from routes into the service layer to select an upstream provider. */
 export type ServiceOptions = {
     provider: Provider;
 };
 
+/** Registry mapping every validated {@link Provider} key to its `MusicProvider` adapter. */
 export const providerRegistry = {
     qobuz: QobuzProvider,
     saavn: SaavnProvider,
@@ -18,10 +20,8 @@ export const providerRegistry = {
 } satisfies Record<Provider, MusicProvider>;
 
 /**
- * Resolves a typed MusicProvider instance based on the given options.
- * @param opts - Service options containing the provider name.
- * @returns The provider instance conforming to `MusicProvider`.
- * @throws {AppError} If the provider is not found in the registry.
+ * Resolves a typed `MusicProvider` instance for the requested upstream provider.
+ * @throws {AppError} 400 when `opts.provider` is not present in `providerRegistry`.
  */
 export function resolveProvider(opts: ServiceOptions): MusicProvider {
     const provider = providerRegistry[opts.provider];

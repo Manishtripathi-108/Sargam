@@ -51,11 +51,13 @@ Request → Route → Service → Provider → External API
     - Search types: `GlobalSearchResult`, `SearchSong`, `SearchAlbum`, `SearchArtist`, `SearchPlaylist`, `SearchParams`, `GlobalSearchParams`
 - **Never change core model shapes** without updating ALL provider mappers
 
-### 3. Validation
+### 3. Validation & Routes
 
-- Use **Zod schemas** for all route input validation via `fastify-type-provider-zod`
-- All validators live in `src/validators/common.validators.ts`
-- Compose schemas using `.extend()` and `.shape` spread - don't duplicate
+- Use **Zod schemas** for all route input validation via `fastify-type-provider-zod` (`const api = app.withTypeProvider<ZodTypeProvider>();`)
+- All validators live in `src/validators/common.validators.ts`, organized by domain with 80-character section banners (`Primitives`, `Providers`, `Pagination`, `Search`, `Browse`, `Music`, `Type Exports`) so they can split cleanly into `src/schemas/` as Sargam grows
+- Pagination (`limit` 1..100 default `10`, `offset` >= 0 default `0`, derived `page`), `link` (required `link` query param, no `url` alias), and deduplicated `batchIdsQuery` are validated once in Zod
+- Compose schemas with shared primitives/builders (`createPaginatedQuery`) instead of duplicating defaults or page math
+- Every route must define `schema.tags` and `schema.summary`, destructure `req.params` and `{ provider, ...query } = req.query` consistently, and never leak `provider` or use inline `req.query.*` repetition
 - Type exports derive from schemas: `z.infer<typeof schema>`
 
 ### 4. Error Handling
@@ -106,20 +108,53 @@ Request → Route → Service → Provider → External API
 - Use `req.log` inside route handlers, `app.log` in plugins
 - Log levels: `fatal` > `error` > `warn` > `info` > `debug` > `trace`
 
-### 12. Testing
+### 12. Testing & Bruno Docs
 
-- **Bruno** for API testing (collection in `bruno/` directory)
-- No unit test framework configured - use Bruno collections for endpoint validation
-- Environments: `local` (localhost:3000), `production`
+- **Bruno (OpenCollection 1.0.0)** for API testing and documentation in `bruno/`
+- Keep `bruno/opencollection.yml`, `<Folder>/folder.yml`, and request `.yml` files aligned with Fastify routes (`tags`, `description` matching route `summary`, `params[].description`, and Markdown `docs`)
+- Environments: `local` (`http://localhost:4000`), `production`
 
 ---
 
-## Code Style
+## Reference Material (`Music Api` Workspace Folder)
+
+- Use the **`Music Api`** folder from the workspace for better results when inspecting or extending provider integrations—it contains previously built provider projects with working upstream endpoints, headers, query shapes, payload quirks, and decryption/signing flows.
+- Because those reference projects are **not unified**, adapt every pattern to Sargam's layered architecture, unified core models (`src/types/core/`), Zod validation, and error handling—and verify upstream behavior live before shipping.
+
+---
+
+## Commenting & Documentation
+
+### 1. Core Philosophy: The "One-Year Return" Rule
+
+Write comments assuming another developer—or your future self—is returning to the file a year later. Keep code clean, scannable, and high-signal.
+
+- **Prioritize signal over noise:** Never add redundant comments that merely restate what the code does (e.g., `// increment counter`, `// register plugins`).
+- **Explain the _why_, not the _what_:** Reserve inline comments for non-obvious business logic, architectural invariants, ordering constraints, edge cases, performance trade-offs, and upstream API quirks.
+- **Self-documenting code first:** Prefer expressive symbol names and clear structure; add comments only where intent or external context would otherwise be lost.
+
+### 2. JSDoc Standards for Types & Interfaces
+
+Apply JSDoc (`/** ... */`) strategically—not on every trivial alias, but consistently across **core domain types** (`src/types/core/`), **shared interfaces** (`src/providers/provider.types.ts`), **API/env contracts** (`src/validators/common.validators.ts`, `src/config/env.ts`), and **complex utility types** (`src/types/helper.types.ts`):
+
+- **Convey purpose and domain context:** Explain _what_ the type represents, _why_ it exists, and _where/how_ it is used.
+- **Document non-obvious properties:** Add brief inline JSDoc comments on fields whose units (e.g., `_ms`, Hz, kbps), format, nullability behavior, or business constraint is not self-evident from the name.
+- **Skip the obvious:** Omit JSDoc on self-explanatory fields (`id`, `name`), simple local types, or boilerplate definitions that add visual clutter without clarity.
+
+### 3. Better Comments Conventions
+
+Format inline comments using **Better Comments** prefixes purposefully and sparingly so critical notes stand out during code scans:
+
+- `// *` **(Highlight / Important Information):** Key architectural notes, ordering invariants, or critical multi-step execution notes.
+- `// !` **(Warning / Critical Caveat):** Fragile logic, intentional side effects, security rules, race-condition guards, or provider traps that must not be casually refactored.
+- `// ?` **(Question / Assumption):** Open architectural questions, unverified upstream API behaviors, or assumptions needing future verification.
+- `// TODO:` **(Actionable Task):** Concrete, scoped follow-up work or tracked technical debt with brief context.
+
+### Formatting & Conventions
 
 - **Prettier**: 4-space indent, single quotes, trailing commas (es5), 120 char width, LF line endings
-- **ESLint**: strict TypeScript checking (`strictTypeChecked` rules), type-imports enforced
+- **ESLint**: strict TypeScript checking (`strictTypeChecked` rules), `import type` enforced
 - **Naming**: files use `kebab-case` with dot-delimited suffixes (e.g., `search.routes.ts`, `saavn.mapper.ts`)
-- **Comment**: Add comments only when they explain intent, constraints, or non-obvious behavior. Do not add decorative separator comments or redundant comment blocks.
 - **Imports**: sorted by `@trivago/prettier-plugin-sort-imports`
 
 ---
@@ -130,19 +165,19 @@ Request → Route → Service → Provider → External API
 
 1. Create `src/providers/{name}/` with all required files
 2. Add provider-specific types in `src/types/{name}/`
-3. Add to `providerEnum` in validators
+3. Add to `providerEnum` in `src/validators/common.validators.ts`
 4. Add to `providerRegistry` in `src/providers/index.ts`
-5. Add env vars to `.env.example` and env plugin schema
-6. Add Bruno test requests in `bruno/{name}/`
+5. Add env vars to `.env.example` and `src/config/env.ts` schema
+6. Add Bruno requests, `folder.yml`, and Markdown `docs` in `bruno/{Name}/`
 7. Add docs in `docs/provider-notes/{name}.md`
 
 ### New Route
 
-1. Create route file in `src/routes/` using Zod schema validation
+1. Add/update route handler in `src/routes/` with Zod validation, `tags`, `summary`, and uniform destructuring
 2. Create/update service in `src/services/`
 3. Register in `src/routes/index.ts`
-4. Add Bruno requests
-5. Use `app.withTypeProvider<ZodTypeProvider>()` in every route file
+4. Add/update corresponding Bruno request `.yml` with `tags`, `description`, param docs, and `docs`
+5. Use `app.withTypeProvider<ZodTypeProvider>()` as `api` in every route file
 
 ### New Utility
 
@@ -154,15 +189,22 @@ Request → Route → Service → Provider → External API
 
 ## Environment Variables
 
-| Variable              | Purpose                                   |
-| --------------------- | ----------------------------------------- |
-| `PORT`                | Server port (default 3000)                |
-| `JWT_SECRET`          | JWT signing secret                        |
-| `CLIENT_URLS`         | CORS origins (comma-separated)            |
-| `QOBUZ_APP_ID`        | Qobuz API app ID                          |
-| `TIDAL_CLIENT_ID`     | Tidal OAuth client ID                     |
-| `TIDAL_CLIENT_SECRET` | Tidal OAuth client secret                 |
-| `TIDAL_COUNTRY_CODE`  | Tidal catalog country code (default `US`) |
+Validated eagerly at import/build time in `src/config/env.ts`:
+
+| Variable               | Purpose                                                |
+| ---------------------- | ------------------------------------------------------ |
+| `NODE_ENV`             | Runtime mode (`development`, `production`, `test`)     |
+| `PORT`                 | Server port (default `3000`)                           |
+| `LOG_LEVEL`            | Pino log level override (`debug` in dev, `info` prod)  |
+| `JWT_SECRET`           | JWT signing secret                                     |
+| `CLIENT_URLS`          | CORS origins (comma-separated)                         |
+| `HTTP_TIMEOUT_MS`      | External HTTP timeout in ms (default `10000`)          |
+| `GAANA_DECRYPTION_KEY` | Gaana AES-128-CBC stream key (16-byte UTF-8 or base64) |
+| `SAAVN_DECRYPTION_KEY` | Saavn DES-ECB stream key (8-byte UTF-8 or base64)      |
+| `QOBUZ_APP_ID`         | Qobuz API app ID                                       |
+| `TIDAL_CLIENT_ID`      | Tidal OAuth client ID                                  |
+| `TIDAL_CLIENT_SECRET`  | Tidal OAuth client secret                              |
+| `TIDAL_COUNTRY_CODE`   | Tidal catalog country code (default `US`)              |
 
 ---
 
@@ -179,10 +221,10 @@ Request → Route → Service → Provider → External API
 
 ---
 
-## Performance Guidelines
+## Performance & Resilience Guidelines
 
-- Provider clients are built with `createHttpClient()` (`src/utils/http.utils.ts`) - handles timeouts, browser-header rotation, and auth/param hooks
-- Pagination is normalized via `normalizePagination()` - always use it
+- Provider clients are built with `createHttpClient()` (`src/utils/http.utils.ts`) - handles timeouts (`HTTP_TIMEOUT_MS`), browser-header rotation, and auth/param hooks
+- Pagination is validated once in Zod schemas (`src/validators/common.validators.ts`) with derived `page` - never normalize pagination inside services/providers
 - Image URLs are upgraded to HTTPS via `upgradeToHttps()` - always use it
 - User agents and browser headers are randomized per request automatically via `createHttpClient()`
 
@@ -196,6 +238,7 @@ Request → Route → Service → Provider → External API
 - ❌ Don't use `console.log` - use Fastify's Pino logger (`app.log` / `req.log`)
 - ❌ Don't add `success` field manually - the plugin handles it
 - ❌ Don't use CommonJS (`require`, `module.exports`)
-- ❌ Don't skip Zod validation on routes
+- ❌ Don't skip Zod validation on routes or re-normalize pagination/defaults downstream
 - ❌ Don't commit `.env` or log secrets
 - ❌ Don't create circular imports between layers
+- ❌ Don't clutter code with redundant comments on self-explanatory statements

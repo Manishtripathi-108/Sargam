@@ -14,6 +14,7 @@ const tidalAuthClient = createHttpClient({
 let cachedToken: { accessToken: string; expiresAt: number } | null = null;
 let refreshPromise: Promise<string> | null = null;
 
+// * Refresh 5 minutes before OAuth expiry so requests do not fail mid-flight with 401.
 const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
 
 const getConfig = () => {
@@ -85,7 +86,7 @@ export async function getAccessToken(): Promise<string> {
         return cachedToken.accessToken;
     }
 
-    // Deduplicate concurrent token refreshes to prevent auth stampede
+    // ! Coalesce concurrent token refreshes to prevent an OAuth auth stampede under parallel requests.
     if (!refreshPromise) {
         refreshPromise = fetchAccessToken().finally(() => {
             refreshPromise = null;

@@ -15,8 +15,6 @@ export const TidalProvider = {
     labels: TidalLabels,
     browse: TidalBrowse,
     search: TidalSearch,
-
-    // Utilities
     isConfigured: isTidalConfigured,
     resetClient: resetTidalClient,
     getCountryCode,

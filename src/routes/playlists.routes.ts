@@ -59,7 +59,7 @@ const playlistsRoutes: FastifyPluginAsync = async (app) => {
             return getPlaylistSongs({ id, ...query, opts: { provider } });
         }
     );
-    // GET /api/playlists/:id/suggestions?limit=10&offset=0&provider=saavn
+
     api.get(
         '/playlists/:id/suggestions',
         {

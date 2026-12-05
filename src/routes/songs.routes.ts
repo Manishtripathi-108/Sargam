@@ -137,7 +137,7 @@ const songsRoutes: FastifyPluginAsync = async (app) => {
             return getSongLyrics(id, { provider });
         }
     );
-    // GET /api/songs/:id/related?by=artist|actor&limit=10&offset=0&provider=saavn
+
     api.get(
         '/songs/:id/related',
         {

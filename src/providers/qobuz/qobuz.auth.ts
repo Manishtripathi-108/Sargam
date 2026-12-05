@@ -5,7 +5,6 @@ import { qobuzClient } from './qobuz.client';
 import QOBUZ_ROUTES from './qobuz.routes';
 import crypto from 'crypto';
 
-// User session state
 type UserSession = {
     userId: string | null;
     userAuthToken: string | null;

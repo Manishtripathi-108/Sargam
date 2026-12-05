@@ -75,7 +75,7 @@ export async function getFileUrl(trackId: string, quality: QobuzQuality = '6'): 
     const timestamp = Math.floor(Date.now() / 1000);
     const requestSig = await generateRequestSignature(trackId, quality, timestamp, credentials.appSecret);
 
-    // Include user auth token if authenticated for full stream access (not preview)
+    // * Attach optional user auth token when present so native API unlocks full streams instead of 30s previews.
     const authHeaders = getAuthHeaders();
 
     const res = await qobuzClient.get<QobuzFileUrlResponse>(QOBUZ_ROUTES.TRACK.FILE_URL, {
@@ -104,7 +104,7 @@ export async function getPreviewUrl(
     bit_depth: number;
     is_preview: boolean;
 }> {
-    // For preview, use dummy secret - API returns preview regardless
+    // ? Qobuz returns a 30s preview URL for any non-empty secret string; no user auth is required.
     const timestamp = Math.floor(Date.now() / 1000);
     const dummySecret = 'preview';
     const rawSignature = `trackgetFileUrlformat_id${quality}intentstreamtrack_id${trackId}${timestamp}${dummySecret}`;
@@ -141,14 +141,13 @@ export async function getStreamUrl(
     const mappedQuality = QOBUZ_TO_QUALITY[qobuzQuality];
     const errors: string[] = [];
 
-    // Try native Qobuz API first
+    // * Prefer native Qobuz API first; fall back to public stream mirrors when native only grants a preview.
     const credentials = await getAppCredentials();
     if (credentials?.appSecret) {
         try {
             const fileUrl = await getFileUrl(trackId, qobuzQuality);
             const isPreview = fileUrl.file_type === 'preview' || fileUrl.duration <= 30;
 
-            // Check for restrictions that indicate we can't get full stream
             if (fileUrl.restrictions?.length && isPreview) {
                 const restrictionCodes = fileUrl.restrictions.map((r) => r.code).join(', ');
                 errors.push(`qobuz_native: Preview only (${restrictionCodes})`);
@@ -170,7 +169,6 @@ export async function getStreamUrl(
         }
     }
 
-    // Fallback to external APIs
     const apis = [
         { url: QOBUZ_ROUTES.STREAM.PRIMARY, name: 'primary', paramKey: 'trackId' },
         { url: QOBUZ_ROUTES.STREAM.FALLBACK_1, name: 'fallback_1', paramKey: 'trackId' },

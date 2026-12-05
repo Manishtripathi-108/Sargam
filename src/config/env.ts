@@ -1,12 +1,11 @@
 import { loadEnvFile } from 'node:process';
 import { z } from 'zod';
 
-// Load .env early so modules reading `env` or `isDev` receive populated values
-// without overwriting explicit runtime environment variables.
+// * Load .env eagerly before schema validation without overriding runtime-injected env vars.
 try {
     loadEnvFile();
 } catch {
-    // Ignore when .env does not exist (e.g., variables injected by container/host)
+    // Expected in container/CI deployments where env vars are injected directly.
 }
 
 // --------------------------------- Helpers -------------------------------- //

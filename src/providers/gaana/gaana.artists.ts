@@ -26,6 +26,7 @@ import {
 } from './gaana.mapper';
 import GAANA_ROUTES from './gaana.routes';
 
+// ? Legacy gaana.com/apiv2 expects URL slug `seokey`, whereas apiv2.gaana.com requires numeric `artist_id`
 async function fetchRawArtist(seokey: string): Promise<GaanaArtistResponse> {
     const res = await gaanaClient.post<GaanaArtistResponse>('/', null, {
         params: {
@@ -79,7 +80,7 @@ function resolveGaanaSort(sortBy: SortBy, sortOrder: SortOrder) {
 
     return {
         sortBy: sortBy === 'latest' ? 'release-date' : 'popularity',
-        // Gaana apiv2 uses 0 = descending (highest popularity / newest) and 1 = ascending
+        // ! Gaana apiv2 uses inverted sort flags: 0 = descending (popular/newest), 1 = ascending
         sortOrder: sortOrder === 'asc' ? 1 : 0,
     };
 }
@@ -182,6 +183,8 @@ export async function getSimilar({ id }: PaginationInput): Promise<Paginated<Art
         hasNext: false,
     });
 }
+
+/* ------------------------- Not Supported functions ------------------------ */
 
 export async function getRadio(_params: PaginationInput): Promise<never> {
     throw new AppError('[Gaana] Artist radio is not supported by this provider', 501);

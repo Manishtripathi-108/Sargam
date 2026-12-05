@@ -6,7 +6,6 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 const labelsRoutes: FastifyPluginAsync = async (app) => {
     const api = app.withTypeProvider<ZodTypeProvider>();
 
-    // GET /api/labels/link?link=...&provider=saavn|qobuz
     api.get(
         '/labels/link',
         {
@@ -22,7 +21,6 @@ const labelsRoutes: FastifyPluginAsync = async (app) => {
         }
     );
 
-    // GET /api/labels/:id?provider=saavn|qobuz
     api.get(
         '/labels/:id',
         {
@@ -40,7 +38,6 @@ const labelsRoutes: FastifyPluginAsync = async (app) => {
         }
     );
 
-    // GET /api/labels/:id/albums?limit=10&offset=0&provider=saavn|qobuz
     api.get(
         '/labels/:id/albums',
         {

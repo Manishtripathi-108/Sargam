@@ -5,11 +5,11 @@ import { AppError } from './error.utils';
 import { upgradeToHttps } from './url.utils';
 import crypto from 'node:crypto';
 
-// Pre-computed symmetric keys validated at startup in `src/config/env.ts`
+// ! Keys are eagerly validated at import/build time in `src/config/env.ts`.
 const GAANA_KEY = decodeEncryptionKey(env.GAANA_DECRYPTION_KEY, 16);
 const SAAVN_KEY = decodeEncryptionKey(env.SAAVN_DECRYPTION_KEY, 8);
-// 3DES in ECB mode with 3 identical 8-byte keys is mathematically identical to single DES-ECB,
-// which is natively supported in OpenSSL 3.0+ without legacy crypto flags or third-party packages.
+// * 3DES-ECB with three identical 8-byte keys is mathematically equivalent to single DES-ECB
+// * while remaining natively supported in OpenSSL 3.0+ without legacy crypto flags.
 const SAAVN_3DES_KEY = Buffer.concat([SAAVN_KEY, SAAVN_KEY, SAAVN_KEY]);
 
 type AudioQuality = readonly [string, string, string, string];

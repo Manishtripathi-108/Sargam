@@ -12,16 +12,14 @@ const app = fastify({
     logger: createLoggerConfig(),
 }).withTypeProvider<ZodTypeProvider>();
 
-// Register plugins
 app.register(corsPlugin);
 app.register(jwtPlugin);
 app.register(successPlugin);
 
-// serializer & validator compilers (zod)
+// * Zod compilers must be set before routes register so request/response schemas bind to Zod.
 app.setSerializerCompiler(serializerCompiler);
 app.setValidatorCompiler(validatorCompiler);
 
-// Register API routes
 app.register(apiRoutes, { prefix: '/api' });
 
 registerErrorHandler(app);

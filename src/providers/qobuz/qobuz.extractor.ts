@@ -3,16 +3,15 @@ import type { QobuzAppCredentials } from '../../types/qobuz';
 import { createHttpClient } from '../../utils/http.utils';
 import crypto from 'node:crypto';
 
+// ! Use an explicit desktop User-Agent without header rotation when scraping `play.qobuz.com` bundle assets.
 const extractorClient = createHttpClient({
     browserHeaders: false,
     headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
 });
 
-// Cached credentials and in-flight extraction promise
 let cachedCredentials: QobuzAppCredentials | null = null;
 let extractionPromise: Promise<QobuzAppCredentials | null> | null = null;
 
-// Regex patterns for extracting credentials from Qobuz bundle
 const BUNDLE_URL_REGEX = /<script src="(\/resources\/\d+\.\d+\.\d+-[a-z]\d{3}\/bundle\.js)"><\/script>/;
 const APP_ID_REGEX = /production:\{api:\{appId:"(?<appId>\d{9})",appSecret:"(\w{32})/;
 const SEED_TIMEZONE_REGEX = /[a-z]\.initialSeed\("(?<seed>[\w=]+)",window\.utimezone\.(?<timezone>[a-z]+)\)/g;
@@ -30,9 +29,9 @@ async function extractAppCredentials(): Promise<QobuzAppCredentials | null> {
         return extractionPromise;
     }
 
+    // ! Deduplicate concurrent bundle scrapes on startup via `extractionPromise`.
     extractionPromise = (async () => {
         try {
-            // Fetch login page to get bundle URL
             const loginRes = await extractorClient.get<string>('https://play.qobuz.com/login');
 
             const bundleMatch = BUNDLE_URL_REGEX.exec(loginRes.data);
@@ -41,11 +40,9 @@ async function extractAppCredentials(): Promise<QobuzAppCredentials | null> {
                 return null;
             }
 
-            // Fetch bundle.js
             const bundleRes = await extractorClient.get<string>(`https://play.qobuz.com${bundleMatch[1]}`);
             const bundle = bundleRes.data;
 
-            // Extract app ID
             const appIdMatch = APP_ID_REGEX.exec(bundle);
             if (!appIdMatch?.groups?.appId) {
                 console.error('Could not find app ID in bundle');
@@ -53,7 +50,6 @@ async function extractAppCredentials(): Promise<QobuzAppCredentials | null> {
             }
             const appId = appIdMatch.groups.appId;
 
-            // Extract and decode secrets
             const appSecret = await extractAndValidateSecret(bundle, appId);
             if (!appSecret) {
                 console.error('Could not extract valid app secret');
@@ -77,7 +73,6 @@ async function extractAppCredentials(): Promise<QobuzAppCredentials | null> {
  * Extract secrets from bundle, decode them, and validate against the API.
  */
 async function extractAndValidateSecret(bundle: string, appId: string): Promise<string | null> {
-    // Collect seed/timezone pairs
     const secrets: Record<string, string[]> = {};
 
     let seedMatch;
@@ -90,7 +85,6 @@ async function extractAndValidateSecret(bundle: string, appId: string): Promise<
         return null;
     }
 
-    // Build regex for info/extras based on found timezones
     const timezones = Object.keys(secrets)
         .map((tz) => tz.charAt(0).toUpperCase() + tz.slice(1))
         .join('|');
@@ -99,7 +93,6 @@ async function extractAndValidateSecret(bundle: string, appId: string): Promise<
         'g'
     );
 
-    // Extract info and extras for each timezone
     let infoMatch;
     while ((infoMatch = infoExtrasRegex.exec(bundle)) !== null) {
         const timezone = infoMatch.groups!.timezone.toLowerCase();
@@ -109,10 +102,10 @@ async function extractAndValidateSecret(bundle: string, appId: string): Promise<
         }
     }
 
-    // Decode and validate each potential secret
     const decodedSecrets: string[] = [];
 
     for (const secretParts of Object.values(secrets)) {
+        // * Qobuz strips the trailing 44 characters of seed+info+extras before base64-decoding the app secret.
         const combined = secretParts.join('').slice(0, -44);
         try {
             const decoded = Buffer.from(combined, 'base64').toString('utf-8');
@@ -124,7 +117,6 @@ async function extractAndValidateSecret(bundle: string, appId: string): Promise<
         }
     }
 
-    // Validate each secret against the API
     for (const secret of decodedSecrets) {
         const isValid = await validateSecret(appId, secret);
         if (isValid) {
@@ -161,7 +153,7 @@ async function validateSecret(appId: string, secret: string): Promise<boolean> {
             validateStatus: () => true,
         });
 
-        // Status 400 means invalid secret, anything else means the secret worked
+        // ? Qobuz responds with 400 only when `request_sig` is invalid; 401/200 indicates a valid secret.
         return res.status !== 400;
     } catch {
         return false;
@@ -175,12 +167,10 @@ export async function getAppCredentials(): Promise<QobuzAppCredentials | null> {
     const envAppId = env.QOBUZ_APP_ID;
     const envAppSecret = env.QOBUZ_APP_SECRET;
 
-    // If both are provided via env, use them
     if (envAppId && envAppSecret) {
         return { appId: envAppId, appSecret: envAppSecret };
     }
 
-    // Otherwise extract from Qobuz
     return extractAppCredentials();
 }
 

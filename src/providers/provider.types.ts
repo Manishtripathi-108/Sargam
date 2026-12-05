@@ -3,26 +3,37 @@ import type { SearchParams } from '../types/core/search.model';
 import type { SongLyrics, StreamItem, StreamQuality } from '../types/core/song.model';
 import type { Pagination, SortBy, SortOrder } from '../validators/common.validators';
 
+/**
+ * Validated entity pagination parameters shared across ID-scoped provider methods.
+ * `page` is 1-based and precomputed by Zod from `limit` and `offset`.
+ */
 export type PaginationInput = Pagination & {
     id: string;
 };
 
+/**
+ * Pagination plus normalized sorting options for artist catalog endpoints.
+ */
 export type ArtistContentInput = PaginationInput & {
     sortBy: SortBy;
     sortOrder: SortOrder;
 };
 
+/** Provider contract for track metadata, streams, lyrics, and similarity queries. */
 export interface ProviderSongsModule {
     getById(id: string): Promise<unknown>;
     getByIds(ids: string | string[]): Promise<unknown[]>;
     getByLink(link: string): Promise<unknown>;
     getSuggestions(id: string, limit: number): Promise<unknown>;
     getRelated(params: PaginationInput & { by?: 'artist' | 'actor' }): Promise<Paginated<unknown>>;
+    /** Resolves one preferred stream URL; falls back cleanly to available bitrates/tiers. Throws `501` if gated. */
     getStreamUrl(id: string, quality?: StreamQuality): Promise<StreamItem>;
+    /** Returns all playable audio quality tiers available for the track. Throws `501` if gated. */
     getStreams(id: string): Promise<StreamItem[]>;
     getLyrics(id: string): Promise<SongLyrics>;
 }
 
+/** Provider contract for album lookups, tracklists, and recommendations. */
 export interface ProviderAlbumsModule {
     getById(id: string): Promise<unknown>;
     getByLink(link: string): Promise<unknown>;
@@ -30,6 +41,7 @@ export interface ProviderAlbumsModule {
     getSuggestions(params: PaginationInput): Promise<Paginated<unknown>>;
 }
 
+/** Provider contract for artist profiles, discographies, similar artists, playlists, and radio. */
 export interface ProviderArtistsModule {
     getById(id: string): Promise<unknown>;
     getByLink(link: string): Promise<unknown>;
@@ -40,6 +52,7 @@ export interface ProviderArtistsModule {
     getRadio(params: PaginationInput): Promise<Paginated<unknown>>;
 }
 
+/** Provider contract for playlist metadata, tracks, and playlist recommendations. */
 export interface ProviderPlaylistsModule {
     getById(id: string): Promise<unknown>;
     getByLink(link: string): Promise<unknown>;
@@ -47,12 +60,14 @@ export interface ProviderPlaylistsModule {
     getSuggestions(params: PaginationInput): Promise<Paginated<unknown>>;
 }
 
+/** Provider contract for record label profiles and album catalogs (throws `501` where unsupported). */
 export interface ProviderLabelsModule {
     getById(id: string): Promise<unknown>;
     getByLink(link: string): Promise<unknown>;
     getAlbums(params: PaginationInput): Promise<Paginated<unknown>>;
 }
 
+/** Provider contract for editorial discovery feeds (unsupported feeds throw HTTP `501`). */
 export interface ProviderBrowseModule {
     getModules(): Promise<unknown>;
     getTrending(
@@ -72,6 +87,7 @@ export interface ProviderBrowseModule {
     getTopShows(params: Pagination): Promise<Paginated<unknown>>;
 }
 
+/** Provider contract for catalog search across songs, albums, artists, playlists, and top-all queries. */
 export interface ProviderSearchModule {
     all(params: SearchParams): Promise<unknown>;
     songs(params: SearchParams): Promise<unknown>;
@@ -80,6 +96,9 @@ export interface ProviderSearchModule {
     playlists(params: SearchParams): Promise<unknown>;
 }
 
+/**
+ * Uniform music provider interface enforced across every entry in `providerRegistry`.
+ */
 export interface MusicProvider {
     songs: ProviderSongsModule;
     albums: ProviderAlbumsModule;

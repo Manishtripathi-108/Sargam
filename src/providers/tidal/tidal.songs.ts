@@ -74,7 +74,6 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
             }
         }
 
-        // Fallback: artist top tracks if track radio/mix are unavailable
         if (track?.artist?.id) {
             const topRes = await tidalClient.get<TidalPaginatedResponse<TidalTrack>>(
                 TIDAL_ROUTES.ARTIST.TOP_TRACKS.replace('{id}', String(track.artist.id)),
@@ -86,7 +85,7 @@ export async function getSuggestions(id: string, limit = 10): Promise<Song[]> {
                 .map(mapSong);
         }
     } catch {
-        // Fallback gracefully to empty array
+        // Return empty suggestions if fallback recommendations also fail
     }
 
     return [];
@@ -154,6 +153,8 @@ export async function getByIsrc(isrc: string): Promise<Song[]> {
     return data.items.map(mapSong);
 }
 
+// ! Client-credentials OAuth cannot access protected Tidal playback manifests.
+// TODO: Support user-scoped PKCE tokens if Tidal stream playback is introduced later.
 export async function getStreamUrl(_id: string, _quality?: StreamQuality): Promise<StreamItem> {
     throw new AppError('[Tidal] Stream URLs require user subscription authentication and are not supported', 501);
 }

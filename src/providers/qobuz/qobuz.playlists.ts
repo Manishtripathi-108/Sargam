@@ -21,7 +21,6 @@ export async function getByLink(link: string) {
 }
 
 export async function getSongs({ id, limit, offset }: PaginationInput) {
-    // Qobuz returns tracks in the playlist response
     const playlist = await getById(id);
     const trackData = assertData(
         playlist.tracks,
@@ -29,7 +28,6 @@ export async function getSongs({ id, limit, offset }: PaginationInput) {
         (t) => !Array.isArray(t.items) || t.items.length === 0
     );
 
-    // Apply pagination to tracks
     const paginatedTracks = trackData.items.slice(offset, offset + limit);
 
     return createPaginatedResponse({

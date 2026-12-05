@@ -49,6 +49,7 @@ export async function getSongs({
     const res = await saavnClient.get<SaavnArtistSongsResponse>('/', {
         params: {
             artistId: id,
+            // ! Saavn artist endpoints are 0-based, unlike search and browse (1-based).
             page: page - 1,
             category: sortBy,
             sort_order: sortOrder,
@@ -83,6 +84,7 @@ export async function getAlbums({
     const res = await saavnClient.get<SaavnArtistAlbumsResponse>('/', {
         params: {
             artistId: id,
+            // ! Saavn artist endpoints are 0-based, unlike search and browse (1-based).
             page: page - 1,
             category: sortBy,
             sort_order: sortOrder,

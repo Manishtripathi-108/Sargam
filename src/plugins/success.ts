@@ -2,19 +2,17 @@ import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
 
 const successPlugin: FastifyPluginAsync = async (app) => {
-    // runtime decorator. keep type augmentation in your types file.
+    // * Matches FastifyReply.success module augmentation in `src/types/fastify.d.ts`.
     app.decorateReply('success', true);
 
-    // reset default for each incoming request
     app.addHook('onRequest', (_req, reply, done) => {
         reply.success = true;
         done();
     });
 
-    // transform successful payloads into a uniform `{ success: true, data: T }` envelope
     app.addHook('preSerialization', async (req, reply, payload) => {
         try {
-            // Do not wrap error responses or non-JSON binary streams/buffers
+            // ! Skip wrapping error payloads, buffers, and streaming responses.
             if (reply.statusCode >= 400 || !reply.success) {
                 return payload;
             }
@@ -30,7 +28,7 @@ const successPlugin: FastifyPluginAsync = async (app) => {
                 return payload;
             }
 
-            // Avoid double-wrapping if a handler already constructed the envelope
+            // * Avoid double-wrapping payloads already formatted as an envelope.
             if (
                 payload !== null &&
                 typeof payload === 'object' &&
@@ -46,7 +44,7 @@ const successPlugin: FastifyPluginAsync = async (app) => {
                 data: payload,
             };
         } catch (err) {
-            // never throw from hooks. log and return a minimal safe shape
+            // ! Never throw inside preSerialization hooks; fall back to a safe failure payload.
             app.log.debug({ err, url: req.url, method: req.method }, 'success-plugin:wrap-failed');
             return { success: false, data: payload };
         }

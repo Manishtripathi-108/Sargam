@@ -126,6 +126,7 @@ export async function getNewReleases({
     language?: string;
 }): Promise<Paginated<Omit<Album, 'songs'> | Song>> {
     if (language) {
+        // ! Legacy `gaana.com/apiv2` endpoints use 0-based `WEB_PAGE_SIZE` pages and ignore `limit`.
         const pageIndex = Math.floor(offset / WEB_PAGE_SIZE);
         const res = await gaanaClient.post<GaanaEntityListResponse>('/', null, {
             params: {
@@ -182,6 +183,7 @@ export async function getAlbums({
 }: Pagination & {
     language?: string;
 }): Promise<Paginated<Omit<Album, 'songs'>>> {
+    // ! Legacy `albumList` returns fixed `WEB_PAGE_SIZE` pages indexed at 0 and ignores `limit`.
     const pageIndex = Math.floor(offset / WEB_PAGE_SIZE);
 
     const res = await gaanaClient.post<GaanaAlbumListResponse>('/', null, {

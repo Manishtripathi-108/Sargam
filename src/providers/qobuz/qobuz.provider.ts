@@ -27,7 +27,6 @@ const qobuzLabelsAdapter = {
 };
 
 export const QobuzProvider = {
-    // Content modules
     songs: QobuzSongs,
     albums: QobuzAlbums,
     artists: QobuzArtists,
@@ -36,8 +35,6 @@ export const QobuzProvider = {
     browse: QobuzBrowse,
     search: QobuzSearch,
     featured: QobuzFeatured,
-
-    // Auth module
     auth: QobuzAuth,
 };
 

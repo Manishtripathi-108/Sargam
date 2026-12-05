@@ -42,8 +42,6 @@ export async function getTopTracks({
     const artistPage = await getPage(id);
     const topTracks = assertData(artistPage.top_tracks, '[Qobuz] Top tracks not found');
     const total = topTracks.length;
-
-    // Apply pagination to top tracks
     const paginatedTracks = topTracks.slice(offset, offset + limit);
 
     return createPaginatedResponse({
@@ -65,8 +63,6 @@ export async function getAlbums({
     releaseType?: string;
 }): Promise<ReturnType<typeof createPaginatedResponse<QobuzReleaseItem>>> {
     const artistPage = await getPage(id);
-
-    // Flatten all releases or filter by type
     let allReleases: QobuzReleaseItem[] = [];
 
     for (const release of artistPage.releases ?? []) {
@@ -77,8 +73,6 @@ export async function getAlbums({
 
     const validReleases = assertData(allReleases, '[Qobuz] Artist albums not found');
     const total = validReleases.length;
-
-    // Apply pagination
     const paginatedReleases = validReleases.slice(offset, offset + limit);
 
     return createPaginatedResponse({
