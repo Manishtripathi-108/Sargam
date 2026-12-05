@@ -16,15 +16,15 @@ Request → Route → Service → Provider → External API
 
 ### Layer responsibilities
 
-| Layer          | Directory         | Does                                                           | Does NOT                                     |
-| -------------- | ----------------- | -------------------------------------------------------------- | -------------------------------------------- |
-| **Routes**     | `src/routes/`     | Validate input (Zod schemas), extract params, call service     | Business logic, provider logic, direct HTTP  |
-| **Services**   | `src/services/`   | Orchestrate providers via `resolveProvider()`, error wrapping  | HTTP calls, data mapping, route registration |
-| **Providers**  | `src/providers/`  | `index.ts` provider registry & `{name}/` provider modules      | Route registration, validation               |
-| **Plugins**    | `src/plugins/`    | Cross-cutting concerns (DB, CORS, JWT, error handler, success) | Business logic                               |
-| **Types**      | `src/types/`      | Type definitions, core response shapes, provider API models    | Runtime logic                                |
-| **Validators** | `src/validators/` | Zod schemas and type exports                                   | Anything else                                |
-| **Utils**      | `src/utils/`      | Pure utility functions                                         | Side effects, business logic                 |
+| Layer          | Directory         | Does                                                          | Does NOT                                     |
+| -------------- | ----------------- | ------------------------------------------------------------- | -------------------------------------------- |
+| **Routes**     | `src/routes/`     | Validate input (Zod schemas), extract params, call service    | Business logic, provider logic, direct HTTP  |
+| **Services**   | `src/services/`   | Orchestrate providers via `resolveProvider()`, error wrapping | HTTP calls, data mapping, route registration |
+| **Providers**  | `src/providers/`  | `index.ts` provider registry & `{name}/` provider modules     | Route registration, validation               |
+| **Plugins**    | `src/plugins/`    | Cross-cutting concerns (CORS, JWT, error handler, success)    | Business logic                               |
+| **Types**      | `src/types/`      | Type definitions, core response shapes, provider API models   | Runtime logic                                |
+| **Validators** | `src/validators/` | Zod schemas and type exports                                  | Anything else                                |
+| **Utils**      | `src/utils/`      | Pure utility functions                                        | Side effects, business logic                 |
 
 ---
 

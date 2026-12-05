@@ -15,5 +15,5 @@ curl "http://localhost:3000/api/search?q=raga&type=song&limit=5"
 
 ### Notes
 
-- Services currently use an in-memory repository; swap in real DB/API logic inside `src/plugins/services.ts`.
+- Stateless API: proxies JioSaavn, Gaana, Qobuz, and Tidal with no database storage.
 - Validation errors follow the Zod/fastify-type-provider-zod issue format consumed by the global error handler.

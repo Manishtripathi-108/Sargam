@@ -73,9 +73,6 @@ export const envSchema = z.object({
     // ------------------------------- HTTP Client ------------------------------ //
     HTTP_TIMEOUT_MS: emptyToUndefined(z.coerce.number().int().min(1000).max(120_000).default(10_000)),
 
-    // -------------------------------- Database -------------------------------- //
-    DATABASE_URL: optionalString,
-
     // ---------------------------------- Gaana --------------------------------- //
     GAANA_DECRYPTION_KEY: encryptionKeySchema('GAANA_DECRYPTION_KEY', 16),
 
